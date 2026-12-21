@@ -62,4 +62,5 @@ export async function safetyTests(client) {
     rejected +
       " blocked MCP additions, budget rollback, preview rotation and concurrent replay passed",
   );
+  return rejected;
 }

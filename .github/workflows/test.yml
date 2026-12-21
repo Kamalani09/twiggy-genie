@@ -18,3 +18,7 @@ jobs:
       - run: npm test
       - run: google-chrome --version
       - run: node browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twiggy-previews
+          path: previews/*.png

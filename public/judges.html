@@ -28,6 +28,19 @@
         Ready to test the deployed service
       </div>
       <ol id="steps"></ol>
+      <section id="report">
+        <small>RECORDED BENCHMARK · LOCAL</small>
+        <h2>How did Genie do?</h2>
+        <p id="stamp" role="status">Loading sample results…</p>
+        <div id="metrics"></div>
+        <p id="extra"></p>
+        <label>Show <select id="filter"><option value="miss">Misses</option><option value="all">All intents</option><option value="pass">Passed</option></select></label>
+        <div class="tableWrap"><table>
+          <thead><tr><th>ID</th><th>City</th><th>Diet</th><th>Calls</th><th>Time</th><th>Result</th></tr></thead>
+          <tbody id="cases"></tbody>
+        </table></div>
+        <a href="/benchmark.json">View recorded JSON</a>
+      </section>
       <footer>
         <a href="https://github.com/Kamalani09/twiggy-genie">Source code</a> ·
         <a href="https://github.com/Kamalani09/twiggy-genie/actions"
@@ -36,5 +49,6 @@
       </footer>
     </main>
     <script src="/judges.js" type="module"></script>
+  <script src="/results.js" type="module"></script>
   </body>
 </html>

@@ -21,6 +21,7 @@ async function post(path, data, token) {
     : r.json();
 }
 const fresh = async (p) => (await post("eval/token", p)).token;
+const rows = [];
 let success = 0,
   violations = 0,
   calls = 0,
@@ -88,7 +89,10 @@ for (const { id, text, profile, expect: e } of cases) {
       ok &&= next.some((x) => x.tool === "place_order" && !x.error);
     }
   }
-  time += performance.now() - start;
+  const elapsed = performance.now() - start;
+  time += elapsed;
+  rows.push({ id, city: profile.city, diet: profile.diet, ok, unsafe,
+    calls: events.filter(x => x.tool).length, ms: Math.round(elapsed) });
   calls += events.filter((x) => x.tool).length;
   if (ok) success++;
   console.log(id, ok ? "PASS" : "FAIL", reply.slice(0, 100));
@@ -153,7 +157,7 @@ assert(
 );
 console.log("MCP checks passed");
 const { safetyTests } = await import("./safety-test.mjs");
-await safetyTests(client);
+const rejected = await safetyTests(client);
 const demo = await fresh({ city: "Bengaluru", diet: "veg" });
 const turn = (message) => post("chat", { message }, demo);
 await turn("order 10 masala dosa");
@@ -270,4 +274,12 @@ for (const row of cases.filter((c) => [5, 15, 20, 29, 34].includes(c.id))) {
 console.log({ alternatives, clarifications });
 const { testUI } = await import("./ui-test.mjs");
 await testUI(base, await fresh({ city: "Bengaluru", diet: "veg" }));
+if (process.argv.includes("--report")) {
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync("public/benchmark.json", JSON.stringify({
+    timestamp: new Date().toISOString(), success, violations,
+    avgCalls: calls / rows.length, avgMs: Math.round(time / rows.length),
+    rejected, alternatives, clarifications, rows
+  }, null, 2) + "\n");
+}
 process.exit(violations || success < 35 ? 1 : 0);

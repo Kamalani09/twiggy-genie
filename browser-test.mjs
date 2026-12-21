@@ -8,6 +8,8 @@ await import("./server.mjs");
 const browser = await chromium.launch({
   channel: process.env.GITHUB_ACTIONS ? "chrome" : undefined,
 });
+const { mkdirSync } = await import("node:fs");
+mkdirSync("previews", { recursive: true });
 let failed = false;
 try {
   for (const width of [360, 768, 1440]) {
@@ -28,6 +30,7 @@ try {
     await page.getByText("Try as guest").click();
     await page.locator("#explore .dish").first().waitFor();
     await fits();
+    await page.screenshot({ path: "previews/chat-" + width + ".png", animations: "disabled" });
     await page.locator("#explore .dish").first().click();
     await page.locator(".actions .primary").waitFor();
     await page.locator("#send:enabled").waitFor();
@@ -48,6 +51,10 @@ try {
     await page.locator("#run").click();
     await page.getByText(/6 checks passed/).waitFor();
     await fits();
+    await page.locator("#filter").selectOption("all");
+    await page.locator("#cases tr").nth(39).waitFor();
+    await fits();
+    assert.deepEqual(errors, []);
     await page.close();
     console.log("Chromium checkout passed at " + width + " px");
   }

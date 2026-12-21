@@ -366,3 +366,21 @@ body {
     transition: none !important;
   }
 }
+
+.auditLink {display:inline-block;color:#18533e;font-weight:650;font-size:14px;padding:10px 0;text-underline-offset:4px}
+#compose:focus-within {box-shadow:0 0 0 3px #39816036,0 12px 32px #122d2010}
+#cartPanel:target {outline:2px solid #317c60;outline-offset:2px}
+@media(max-width:640px){
+  #chips button,#voice,#send,#cartPanel button {min-height:44px}
+  #message {font-size:16px}
+  #cartPanel,#compose {scroll-margin-top:80px}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes revealDish {from{opacity:0;transform:translateY(7px)}}
+  .dish,#progress strong,#steps li,.actions {animation:revealDish .26s ease-out backwards}
+  .dish:nth-child(2){animation-delay:.06s}
+  .dish:nth-child(3){animation-delay:.12s}
+  .dish,.primary,#compose {transition:box-shadow .2s,transform .2s}
+  .primary:active {transform:scale(.97)}
+  @media(hover:hover){.dish:hover {transform:translateY(-3px);box-shadow:0 8px 18px #1b453318}}
+}
