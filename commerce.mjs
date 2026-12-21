@@ -1,12 +1,8 @@
-import { DatabaseSync } from "node:sqlite";
+import { update } from "./storage.mjs";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import raw from "./twiggy_genie_v1/restaurants.json" with { type: "json" };
 import dishes from "./twiggy_genie_v1/dishes.json" with { type: "json" };
-export const db = new DatabaseSync(process.env.DB || "twiggy.sqlite");
-db.exec(
-  "PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,password TEXT,state TEXT); CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,uid TEXT REFERENCES users(id),expires INTEGER)",
-);
 const restaurants = raw.map(({ description, ...r }) => r);
 export const cities = [...new Set(raw.map((r) => r.city))];
 const str = z.string(),
@@ -124,27 +120,6 @@ export const outputs = {
 };
 export function check(ok, message) {
   if (!ok) throw Error(message);
-}
-export function read(uid) {
-  return JSON.parse(
-    db.prepare("SELECT state FROM users WHERE id=?").get(uid).state,
-  );
-}
-export function update(uid, fn) {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const u = read(uid),
-      result = fn(u);
-    db.prepare("UPDATE users SET state=? WHERE id=?").run(
-      JSON.stringify(u),
-      uid,
-    );
-    db.exec("COMMIT");
-    return result;
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
 }
 export function status(o, now = Date.now()) {
   return o.cancelled

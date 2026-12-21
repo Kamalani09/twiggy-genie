@@ -44,6 +44,39 @@ assert.equal(
 );
 await client.close();
 console.log("Web, auth, 8 tools and simulated checkout passed");
+const chat = async (message) =>
+  (await (await request("/api/chat", { message })).text())
+    .trim()
+    .split("\n")
+    .map(JSON.parse);
+assert(
+  (await chat("spicy under 300")).some(
+    (e) => e.cart?.confirmation_id && e.cart.total <= 300,
+  ),
+);
+assert(!(await chat("make it 50")).some((e) => e.tool === "add_to_cart"));
+await chat("clear cart");
+const { JSDOM } = await import("jsdom");
+const page = new JSDOM(await (await request("/judges.html")).text());
+const original = global.fetch;
+global.document = page.window.document;
+global.fetch = (path, options) => original(new URL(path, base), options);
+try {
+  await import("./public/judges.js");
+  await document.getElementById("run").onclick();
+  assert.match(
+    document.getElementById("summary").textContent,
+    /6 checks passed/,
+    document.body.textContent,
+  );
+  console.log(
+    "Server chat, budget edit and six live walkthrough checks passed",
+  );
+} finally {
+  global.fetch = original;
+  delete global.document;
+  page.window.close();
+}
 if ((await (await request("/health")).json()).model) {
   const events = (
     await (

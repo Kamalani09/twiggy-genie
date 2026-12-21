@@ -1,0 +1,61 @@
+main {
+  display: block;
+  max-width: 950px;
+  padding-bottom: 60px;
+}
+a {
+  color: #174b38;
+  font-weight: 600;
+}
+.intro button {
+  background: #f6e5be;
+  color: #103e31;
+  margin-top: 16px;
+}
+#summary {
+  margin: 24px 0 12px;
+  font-weight: 650;
+}
+ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: steps;
+}
+li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 16px;
+  padding: 18px 4px;
+  border-top: 1px solid #cfd9cf;
+  counter-increment: steps;
+}
+li:before {
+  content: counter(steps, decimal-leading-zero);
+  color: #92613c;
+}
+li p {
+  grid-column: 2/-1;
+  margin: 0;
+  font-size: 15px;
+}
+li small {
+  align-self: center;
+}
+li[data-result="FAIL"] small {
+  color: #af321b;
+}
+footer {
+  margin-top: 30px;
+  font-size: 14px;
+}
+@media (max-width: 520px) {
+  .intro h1 {
+    font-size: 30px;
+  }
+  .intro p {
+    max-width: 72%;
+  }
+  li {
+    gap: 6px 8px;
+  }
+}

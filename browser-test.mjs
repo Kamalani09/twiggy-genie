@@ -5,7 +5,9 @@ process.env.PORT = "31812";
 process.env.DB = ":memory:";
 delete process.env.OLLAMA_MODEL;
 await import("./server.mjs");
-const browser = await chromium.launch({channel:process.env.GITHUB_ACTIONS ? "chrome" : undefined});
+const browser = await chromium.launch({
+  channel: process.env.GITHUB_ACTIONS ? "chrome" : undefined,
+});
 let failed = false;
 try {
   for (const width of [360, 768, 1440]) {
@@ -42,11 +44,16 @@ try {
     await page.locator("#progress strong").waitFor();
     await fits();
     assert.deepEqual(errors, []);
+    await page.goto("http://127.0.0.1:31812/judges.html");
+    await page.locator("#run").click();
+    await page.getByText(/6 checks passed/).waitFor();
+    await fits();
     await page.close();
     console.log("Chromium checkout passed at " + width + " px");
   }
 } catch (e) {
-  console.error(e); console.error("::error::"+String(e).slice(0,1200).replaceAll("\n"," "));
+  console.error(e);
+  console.error("::error::" + String(e).slice(0, 1200).replaceAll("\n", " "));
   failed = true;
 } finally {
   await browser.close();

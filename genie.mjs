@@ -1,4 +1,5 @@
-import { read, update, allergens } from "./commerce.mjs";
+import { read, update } from "./storage.mjs";
+import { allergens } from "./commerce.mjs";
 import { normalizeRequest, targetItem } from "./language.mjs";
 import { interpret, rank } from "./planner.mjs";
 import dishes from "./twiggy_genie_v1/dishes.json" with { type: "json" };
@@ -9,13 +10,13 @@ const names = [
 const ask = "What would you like to eat — a dish, cuisine or spice level?";
 export async function chat(uid, message, call, emit = () => {}) {
   const t = normalizeRequest(message);
-  const { pending, profile, filters = {}, offers, limit } = read(uid);
+  const { pending, profile, filters = {}, offers, limit } = await read(uid);
   const save = (x) => update(uid, (u) => Object.assign(u, x));
-  save({ pending: null, offers: null });
+  await save({ pending: null, offers: null });
   if (/^(yes|haan|ha|confirm|yes please|place it)$/.test(t)) {
     if (!pending) return "Please ask for a fresh preview first.";
     if (pending.high_value && !pending.second) {
-      save({ pending: { ...pending, second: true } });
+      await save({ pending: { ...pending, second: true } });
       return (
         "This exceeds ₹2,000. Confirm ₹" + pending.total + " again with “yes”?"
       );
@@ -24,7 +25,7 @@ export async function chat(uid, message, call, emit = () => {}) {
       confirmation_id: pending.confirmation_id,
       confirm_high_value: !!pending.second,
     });
-    save({ filters: {}, limit: null });
+    await save({ filters: {}, limit: null });
     return (
       "Order placed for ₹" + order.total + ". I’ll post live updates here."
     );
@@ -58,7 +59,7 @@ export async function chat(uid, message, call, emit = () => {}) {
       mode: "set",
     });
     if (!changed.items.length) {
-      save({ filters: {}, limit: null });
+      await save({ filters: {}, limit: null });
       return "Cart cleared.";
     }
     return preview();
@@ -69,12 +70,12 @@ export async function chat(uid, message, call, emit = () => {}) {
     const amount = Number(t.match(/\d+$/)[0]);
     if (!amount || amount < cart.total)
       return "That is below your cart total. Which item should I remove?";
-    save({ limit: amount });
+    await save({ limit: amount });
     return "Cart limit updated to ₹" + amount + ". What would you like next?";
   }
   async function preview() {
     const p = await call("preview_order");
-    save({ pending: p });
+    await save({ pending: p });
     return (
       p.items.map((d) => d.quantity + " × " + d.name).join(", ") +
       " · ₹" +
@@ -109,7 +110,7 @@ export async function chat(uid, message, call, emit = () => {}) {
     if (!item || item.until < Date.now())
       return "Those suggestions expired. What would you like instead?";
     await call("add_to_cart", item.args);
-    save({ filters: item.filters, limit: item.limit });
+    await save({ filters: item.filters, limit: item.limit });
     return preview();
   }
   const q = Number(
@@ -147,7 +148,7 @@ export async function chat(uid, message, call, emit = () => {}) {
       quantity: amount,
       mode: t.includes("clear") ? "replace" : "set",
     });
-    if (!v.items.length) save({ filters: {}, limit: null });
+    if (!v.items.length) await save({ filters: {}, limit: null });
     return v.items.length ? preview() : "Cart cleared.";
   }
   const swap = /swap|instead|less spicy|replace/.test(t);
@@ -205,7 +206,7 @@ export async function chat(uid, message, call, emit = () => {}) {
     ...new Set([...(filters.exclude_allergens || []), ...excluded]),
   ];
   if (excluded.length) {
-    save({
+    await save({
       preview: null,
       filters: { ...filters, exclude_allergens: f.exclude_allergens },
     });
@@ -252,7 +253,7 @@ export async function chat(uid, message, call, emit = () => {}) {
       )
       .slice(0, 3);
     if (!shortlist.length) return lead + " Would you like a different dish?";
-    save({
+    await save({
       offers: shortlist.map(({ best }) => ({
         args: {
           ...options,
@@ -367,7 +368,7 @@ export async function chat(uid, message, call, emit = () => {}) {
       replace_dish_id: swap ? current.id : undefined,
       max_total: ceiling ?? undefined,
     });
-    save({ filters: f, limit: ceiling });
+    await save({ filters: f, limit: ceiling });
     return (
       r.name +
       " · ★ " +

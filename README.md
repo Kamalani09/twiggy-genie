@@ -1,10 +1,18 @@
 # Twiggy Genie
 
+[Open Genie](https://twiggy-genie-kamalani09.vercel.app/) · [Live safety walkthrough](https://twiggy-genie-kamalani09.vercel.app/judges.html) · [Interview notes](WALKTHROUGH.md)
+
+Production runs on Vercel and Neon PostgreSQL. No local process is required. The hosted chat uses deterministic routing and catalogue rankings. Local installations can optionally use Ollama. The public MCP URL is `https://twiggy-genie-kamalani09.vercel.app/mcp`.
+
+### Claude Desktop
+
+Run `npm ci`, then add an entry under mcpServers with command set to your Node executable, args containing the absolute path to claude-bridge.mjs, and env.TWIGGY_URL set to the production origin above. Fully quit and reopen Claude Desktop. The bridge starts a fresh Bengaluru vegetarian guest with peanut exclusion and ₹500 default budget on each launch. It exposes the eight tools over stdio and forwards calls to the authenticated HTTP endpoint. Without TWIGGY_URL it connects to localhost port 3000. Run `node bridge-test.mjs` with the same environment to verify the bridge.
+
 Order from 120 restaurants across six Indian cities using a chat interface or an MCP assistant. The demo uses 3,000 dishes from the India AI Open challenge and simulates delivery without charging anyone.
 
 ## Run locally
 
-Use Node 22.20+, npm, curl and a ZIP-capable tar. Linux users need bsdtar from libarchive-tools. The seed command fetches the organizer's archive and verifies its checksum.
+Use Node 22.20+ and npm. The seed command fetches the organizer's archive and verifies its checksum.
 
 ```sh
 npm ci

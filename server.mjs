@@ -1,3 +1,5 @@
+import { read, update, query, groupHost, cloud } from "./storage.mjs";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import express from "express";
 import {
   randomUUID,
@@ -13,9 +15,6 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import {
-  db,
-  read,
-  update,
   profile,
   inputs,
   outputs,
@@ -52,11 +51,16 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "16kb" }), express.static("public"));
+app.get("/", (_, res) => res.redirect(302, "/index.html"));
 app.get("/health", (_, res) =>
   res.json({ ok: true, model: process.env.OLLAMA_MODEL || null }),
 );
 app.get("/api/options", (_, res) =>
-  res.json({ cities, allergens, poll: process.env.POLL_TRACKING === "1" }),
+  res.json({
+    cities,
+    allergens,
+    poll: cloud || process.env.POLL_TRACKING === "1",
+  }),
 );
 app.post(["/api/eval/token", "/api/signup", "/api/login"], async (req, res) => {
   const guest = req.path.endsWith("token"),
@@ -67,14 +71,15 @@ app.post(["/api/eval/token", "/api/signup", "/api/login"], async (req, res) => {
   const pw = guest ? null : z.string().min(8).max(200).parse(req.body.password);
   let uid = randomUUID();
   if (login) {
-    const row = db.prepare("SELECT * FROM users WHERE email=?").get(email);
+    const row = await query("SELECT * FROM users WHERE email=?", email);
     const key = await derive(pw, row?.id || uid);
     if (!row || !timingSafeEqual(key, Buffer.from(row.password, "hex")))
       return res.sendStatus(401);
     uid = row.id;
   } else {
     const p = profile.parse(req.body);
-    db.prepare("INSERT INTO users VALUES(?,?,?,?)").run(
+    await query(
+      "INSERT INTO users VALUES(?,?,?,?)",
       uid,
       email,
       guest ? null : (await derive(pw, uid)).toString("hex"),
@@ -82,28 +87,33 @@ app.post(["/api/eval/token", "/api/signup", "/api/login"], async (req, res) => {
     );
   }
   const token = randomBytes(32).toString("hex");
-  db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
+  await query(
+    "INSERT INTO sessions VALUES(?,?,?)",
     hash(token),
     uid,
     Date.now() + 86400000,
   );
   res.json({ token });
 });
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const auth = req.headers.authorization || "";
   const row =
     auth.startsWith("Bearer ") &&
-    db
-      .prepare("SELECT uid FROM sessions WHERE hash=? AND expires>?")
-      .get(hash(auth.slice(7)), Date.now());
+    (await query(
+      "SELECT uid FROM sessions WHERE hash=? AND expires>?",
+      hash(auth.slice(7)),
+      Date.now(),
+    ));
   if (!row) return res.set("WWW-Authenticate", "Bearer").sendStatus(401);
   req.uid = row.uid;
   next();
 });
-app.get("/api/profile", (req, res) => res.json(read(req.uid).profile));
-app.put("/api/profile", (req, res) =>
+app.get("/api/profile", async (req, res) =>
+  res.json((await read(req.uid)).profile),
+);
+app.put("/api/profile", async (req, res) =>
   res.json(
-    update(req.uid, (u) => {
+    await update(req.uid, (u) => {
       u.cart = {};
       u.preview = null;
       u.filters = {};
@@ -115,8 +125,9 @@ app.put("/api/profile", (req, res) =>
     }),
   ),
 );
-app.post("/api/logout", (req, res) => {
-  db.prepare("DELETE FROM sessions WHERE hash=?").run(
+app.post("/api/logout", async (req, res) => {
+  await query(
+    "DELETE FROM sessions WHERE hash=?",
     hash(req.headers.authorization.slice(7)),
   );
   res.sendStatus(204);
@@ -131,7 +142,7 @@ const descriptions = [
   "Track by id or most recent order.",
   "Cancel before preparation begins.",
 ];
-app.post("/mcp", async (req, res) => {
+function makeServer(uid) {
   const server = new McpServer({ name: "twiggy", version: "1.0.0" });
   Object.entries(inputs).forEach(([name, inputSchema], i) => {
     server.registerTool(
@@ -142,7 +153,7 @@ app.post("/mcp", async (req, res) => {
         outputSchema: outputs[name],
       },
       async (a) => {
-        const result = z.object(outputs[name]).parse(run(req.uid, name, a));
+        const result = z.object(outputs[name]).parse(await run(uid, name, a));
         return {
           structuredContent: result,
           content: [{ type: "text", text: JSON.stringify(result) }],
@@ -150,6 +161,10 @@ app.post("/mcp", async (req, res) => {
       },
     );
   });
+  return server;
+}
+app.post("/mcp", async (req, res) => {
+  const server = makeServer(req.uid);
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -160,35 +175,31 @@ app.post("/mcp", async (req, res) => {
 });
 app.all("/mcp", (_, res) => res.sendStatus(405));
 for (const name of Object.keys(inputs))
-  app.post("/api/" + name, (req, res) =>
-    res.json(run(req.uid, name, req.body)),
+  app.post("/api/" + name, async (req, res) =>
+    res.json(await run(req.uid, name, req.body)),
   );
-app.post("/api/group", (req, res) => {
+app.post("/api/group", async (req, res) => {
   const key = randomUUID();
-  update(req.uid, (u) => {
+  await update(req.uid, (u) => {
     u.group = req.body.close
       ? null
       : { hash: hash(key), expires: Date.now() + 1800000 };
   });
   res.json({ key: req.body.close ? null : key });
 });
-app.post("/api/contribute", (req, res) => {
+app.post("/api/contribute", async (req, res) => {
   const { key, dish_id } = z
     .object({ key: z.string().uuid(), dish_id: z.string().regex(/^D\d{4}$/) })
     .parse(req.body);
-  const host = db
-    .prepare(
-      "SELECT id FROM users WHERE json_extract(state,'$.group.hash')=? AND json_extract(state,'$.group.expires')>?",
-    )
-    .get(hash(key), Date.now());
+  const host = await groupHost(hash(key));
   if (!host || host.id === req.uid)
     return res
       .status(400)
       .json({ error: "Use an active invite from another account." });
-  if (!read(req.uid).cart[dish_id])
+  if (!(await read(req.uid)).cart[dish_id])
     return res.status(400).json({ error: "Choose a dish in your cart." });
-  const owner = read(host.id);
-  run(host.id, "add_to_cart", {
+  const owner = await read(host.id);
+  await run(host.id, "add_to_cart", {
     dish_id,
     quantity: 1,
     exclude_allergens: owner.filters?.exclude_allergens || [],
@@ -196,8 +207,8 @@ app.post("/api/contribute", (req, res) => {
   });
   res.json({ added: dish_id });
 });
-app.get("/api/latest", (req, res) => {
-  const o = read(req.uid).orders[0];
+app.get("/api/latest", async (req, res) => {
+  const o = (await read(req.uid)).orders[0];
   res
     .set("Cache-Control", "no-store")
     .json(o ? { id: o.order_id, status: status(o) } : null);
@@ -209,8 +220,8 @@ app.get("/api/events", (req, res) => {
     "X-Accel-Buffering": "no",
   });
   let last = "";
-  function tick() {
-    const o = read(req.uid).orders[0];
+  async function tick() {
+    const o = (await read(req.uid)).orders[0];
     if (o && last !== o.order_id + status(o)) {
       last = o.order_id + status(o);
       res.write(
@@ -220,8 +231,9 @@ app.get("/api/events", (req, res) => {
       );
     } else res.write(": live\n\n");
   }
-  tick();
-  const timer = setInterval(tick, 2000);
+  const sendTick = () => tick().catch(() => res.end());
+  sendTick();
+  const timer = setInterval(sendTick, 2000);
   res.on("close", () => clearInterval(timer));
 });
 const busy = new Set();
@@ -238,16 +250,22 @@ app.post("/api/chat", async (req, res) => {
   const emit = (x) => res.write(JSON.stringify(x) + "\n");
   const client = new Client({ name: "genie", version: "1.0.0" });
   try {
-    await client.connect(
-      new StreamableHTTPClientTransport(
-        new URL("http://127.0.0.1:" + port + "/mcp"),
-        {
-          requestInit: {
-            headers: { Authorization: req.headers.authorization },
+    if (cloud || process.env.MEMORY_MCP) {
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      const server = makeServer(uid);
+      await server.connect(a);
+      await client.connect(b);
+    } else
+      await client.connect(
+        new StreamableHTTPClientTransport(
+          new URL("http://127.0.0.1:" + port + "/mcp"),
+          {
+            requestInit: {
+              headers: { Authorization: req.headers.authorization },
+            },
           },
-        },
-      ),
-    );
+        ),
+      );
     async function call(name, args = {}) {
       const start = Date.now();
       const r = await client.callTool({ name, arguments: args });
@@ -277,6 +295,8 @@ app.use((e, req, res, next) =>
           : e.message,
   }),
 );
-app.listen(port, process.env.BIND || "127.0.0.1", () =>
-  console.log("Twiggy listening on " + port),
-);
+export default app;
+if (!process.env.VERCEL)
+  app.listen(port, process.env.BIND || "127.0.0.1", () =>
+    console.log("Twiggy listening on " + port),
+  );

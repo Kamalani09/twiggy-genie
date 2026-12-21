@@ -1,0 +1,9 @@
+*.sqlite*
+*.log
+*.zip
+.env*
+node_modules/
+twiggy_genie_v1/
+*.webm
+*.mp4
+.git/

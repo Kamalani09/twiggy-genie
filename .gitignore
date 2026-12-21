@@ -1,6 +1,12 @@
 node_modules/
+.vercel/
+*.webm
+*.mp4
 *.sqlite*
 *.log
 *.zip
 .env*
 twiggy_genie_v1/
+
+.vercel
+.env*

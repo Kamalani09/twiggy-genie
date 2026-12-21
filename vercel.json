@@ -1,0 +1,6 @@
+{
+  "framework": "express",
+  "buildCommand": "npm run seed",
+  "regions": ["sin1"],
+  "rewrites": [{ "source": "/", "destination": "/index.html" }]
+}
