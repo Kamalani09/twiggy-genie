@@ -1,0 +1,30 @@
+name: Record Twiggy walkthrough
+on:
+  push:
+    branches: [main]
+    paths: ['record-demo.mjs', '.github/workflows/demo.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts && npm run seed
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: node record-demo.mjs > shots.log
+      - run: |
+          grep -E '^(file |duration )' shots.log > demo.txt
+          ffmpeg -loglevel error -f concat -safe 1 -i demo.txt -vf "fps=24,format=yuv420p" -c:v libx264 -crf 19 -movflags +faststart Twiggy-demo.mp4
+          ffprobe -v error -show_entries format=duration Twiggy-demo.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Twiggy-demo
+          path: Twiggy-demo.mp4
+          retention-days: 30
