@@ -9,5 +9,6 @@ COPY *.mjs ./
 COPY public ./public
 USER node
 ENV DB=/data/twiggy.sqlite
+ENV BIND=0.0.0.0
 EXPOSE 3000
 CMD ["node","server.mjs"]

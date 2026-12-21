@@ -29,8 +29,35 @@ const app = express(),
   port = Number(process.env.PORT || 3000);
 const hash = (x) => createHash("sha256").update(x).digest("hex");
 const derive = (pw, salt) => promisify(scrypt)(pw, salt, 64);
+const hits = new Map();
+setInterval(() => hits.clear(), 60000).unref();
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy":
+      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  });
+  if (
+    req.method === "POST" &&
+    ["/api/chat", "/api/login", "/api/signup", "/api/eval/token"].includes(
+      req.path,
+    )
+  ) {
+    const key = req.ip + req.path;
+    hits.set(key, (hits.get(key) || 0) + 1);
+    if (hits.get(key) > (req.path === "/api/login" ? 30 : 240))
+      return res.status(429).json({ error: "Please wait a minute." });
+  }
+  next();
+});
 app.use(express.json({ limit: "16kb" }), express.static("public"));
-app.get("/api/options", (_, res) => res.json({ cities, allergens }));
+app.get("/health", (_, res) =>
+  res.json({ ok: true, model: process.env.OLLAMA_MODEL || null }),
+);
+app.get("/api/options", (_, res) =>
+  res.json({ cities, allergens, poll: process.env.POLL_TRACKING === "1" }),
+);
 app.post(["/api/eval/token", "/api/signup", "/api/login"], async (req, res) => {
   const guest = req.path.endsWith("token"),
     login = req.path.endsWith("login");
@@ -80,6 +107,9 @@ app.put("/api/profile", (req, res) =>
       u.cart = {};
       u.preview = null;
       u.filters = {};
+      u.offers = null;
+      u.limit = null;
+      u.group = null;
       u.pending = null;
       return (u.profile = profile.parse(req.body));
     }),
@@ -133,6 +163,45 @@ for (const name of Object.keys(inputs))
   app.post("/api/" + name, (req, res) =>
     res.json(run(req.uid, name, req.body)),
   );
+app.post("/api/group", (req, res) => {
+  const key = randomUUID();
+  update(req.uid, (u) => {
+    u.group = req.body.close
+      ? null
+      : { hash: hash(key), expires: Date.now() + 1800000 };
+  });
+  res.json({ key: req.body.close ? null : key });
+});
+app.post("/api/contribute", (req, res) => {
+  const { key, dish_id } = z
+    .object({ key: z.string().uuid(), dish_id: z.string().regex(/^D\d{4}$/) })
+    .parse(req.body);
+  const host = db
+    .prepare(
+      "SELECT id FROM users WHERE json_extract(state,'$.group.hash')=? AND json_extract(state,'$.group.expires')>?",
+    )
+    .get(hash(key), Date.now());
+  if (!host || host.id === req.uid)
+    return res
+      .status(400)
+      .json({ error: "Use an active invite from another account." });
+  if (!read(req.uid).cart[dish_id])
+    return res.status(400).json({ error: "Choose a dish in your cart." });
+  const owner = read(host.id);
+  run(host.id, "add_to_cart", {
+    dish_id,
+    quantity: 1,
+    exclude_allergens: owner.filters?.exclude_allergens || [],
+    max_total: owner.limit ?? undefined,
+  });
+  res.json({ added: dish_id });
+});
+app.get("/api/latest", (req, res) => {
+  const o = read(req.uid).orders[0];
+  res
+    .set("Cache-Control", "no-store")
+    .json(o ? { id: o.order_id, status: status(o) } : null);
+});
 app.get("/api/events", (req, res) => {
   res.set({
     "Content-Type": "text/event-stream",
@@ -142,10 +211,12 @@ app.get("/api/events", (req, res) => {
   let last = "";
   function tick() {
     const o = read(req.uid).orders[0];
-    if (o && last !== status(o)) {
-      last = status(o);
+    if (o && last !== o.order_id + status(o)) {
+      last = o.order_id + status(o);
       res.write(
-        "data: " + JSON.stringify({ id: o.order_id, status: last }) + "\n\n",
+        "data: " +
+          JSON.stringify({ id: o.order_id, status: status(o) }) +
+          "\n\n",
       );
     } else res.write(": live\n\n");
   }
@@ -185,7 +256,7 @@ app.post("/api/chat", async (req, res) => {
       if (r.structuredContent.items) emit({ cart: r.structuredContent });
       return r.structuredContent;
     }
-    const reply = await chat(uid, message, call);
+    const reply = await chat(uid, message, call, emit);
     for (const chunk of reply.match(/.{1,22}(?:\s|$)|\S+/gs) || [])
       emit({ chunk });
   } catch (e) {
@@ -197,15 +268,15 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 app.use((e, req, res, next) =>
-  res
-    .status(400)
-    .json({
-      error:
-        e instanceof z.ZodError
-          ? "Check profile, password or tool fields"
-          : e.code
-            ? "Request failed or email already registered"
-            : e.message,
-    }),
+  res.status(400).json({
+    error:
+      e instanceof z.ZodError
+        ? "Check profile, password or tool fields"
+        : e.code
+          ? "Request failed or email already registered"
+          : e.message,
+  }),
 );
-app.listen(port, () => console.log("Twiggy listening on " + port));
+app.listen(port, process.env.BIND || "127.0.0.1", () =>
+  console.log("Twiggy listening on " + port),
+);

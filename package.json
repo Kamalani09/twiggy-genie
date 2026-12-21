@@ -1,5 +1,6 @@
 {
   "name": "twiggy",
+  "type": "module",
   "version": "1.0.0",
   "description": "",
   "main": "server.mjs",
@@ -15,5 +16,9 @@
     "@modelcontextprotocol/sdk": "^1.32.3",
     "express": "^5.3.0",
     "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "prettier": "^3.5.3"
   }
 }

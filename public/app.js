@@ -94,6 +94,55 @@ function cart(c) {
   $("review").disabled = !count;
 }
 const feed = $("feed");
+const invite = new URLSearchParams(location.hash.slice(1)).get("join");
+let polling;
+async function share(close) {
+  try {
+    const { key } = await api("group", { close });
+    clearInterval(polling);
+    $("link").hidden = close;
+    $("groupStatus").textContent = close
+      ? "Invite ended."
+      : "Copy this link for your friends.";
+    if (key) {
+      $("link").value = location.origin + "/#join=" + key;
+      $("link").select();
+      polling = setInterval(async () => {
+        try {
+          cart(await api("view_cart", {}));
+        } catch {
+          clearInterval(polling);
+        }
+      }, 5000);
+    }
+  } catch (e) {
+    $("groupStatus").textContent = e.message;
+  }
+}
+$("invite").onclick = () => share(false);
+$("revoke").onclick = () => share(true);
+if (invite) {
+  $("group").hidden = true;
+  bubble(
+    "Group invite · Build your own cart in the host’s city, then share one portion. The host reviews checkout.",
+    "event",
+  );
+  const contribute = node(
+    "button",
+    "Send last dish to host",
+    $("basket").parentElement,
+  );
+  contribute.onclick = async () => {
+    try {
+      const last = (await api("view_cart", {})).items.at(-1);
+      if (!last) return bubble("Add a dish first.");
+      await api("contribute", { key: invite, dish_id: last.id });
+      bubble("Sent one " + last.name + " to the host.", "event");
+    } catch (e) {
+      bubble(e.message);
+    }
+  };
+}
 function bubble(t, cls = "genie") {
   const n = node("div", t, feed, "bubble " + cls);
   feed.scrollTop = feed.scrollHeight;
@@ -112,14 +161,22 @@ async function lines(r, fn) {
 async function send(text) {
   if (!text.trim() || busy) return;
   busy = true;
+  $("send").disabled = true;
+  document.querySelectorAll(".actions").forEach((el) => el.remove());
   $("message").value = "";
   bubble(text, "me");
   const trace = node("details", "", feed),
     title = node("summary", "Checking…", trace);
   let answer,
+    choices,
     tools = 0;
   try {
     await lines(await api("chat", { message: text }), (x) => {
+      if (x.choices) choices = x.choices;
+      if (x.planner) {
+        title.textContent = x.planner;
+        node("div", x.planner, trace);
+      }
       if (x.tool) {
         title.textContent =
           ++tools + " tool calls · " + x.tool.replaceAll("_", " ");
@@ -143,6 +200,20 @@ async function send(text) {
       feed.scrollTop = feed.scrollHeight;
     });
     if (!tools) trace.remove();
+    const buttons = node("div", "", feed, "actions");
+    if (choices)
+      choices.forEach((name, i) => {
+        node("button", name, buttons).onclick = () => send("option " + (i + 1));
+      });
+    if (
+      answer?.textContent.includes("Reply yes") ||
+      answer?.textContent.includes("again with")
+    ) {
+      node("button", "Yes, confirm", buttons, "primary").onclick = () =>
+        send("yes");
+      node("button", "No, keep cart", buttons).onclick = () => send("no");
+    }
+    feed.scrollTop = feed.scrollHeight;
     cart(await api("view_cart", {}));
     if ($("speak").checked && window.speechSynthesis)
       speechSynthesis.speak(new SpeechSynthesisUtterance(answer.textContent));
@@ -150,6 +221,7 @@ async function send(text) {
     bubble(e.message);
   } finally {
     busy = false;
+    $("send").disabled = false;
   }
 }
 $("compose").onsubmit = (e) => {
@@ -197,12 +269,28 @@ if (token)
       ...p.allergens.map((a) => "No " + a),
     ].join(" · ");
     cart(await api("view_cart", {}));
-    lines(await api("events"), (o) =>
+    const notifyOrder = (o) =>
       bubble(
         "● Order " + o.id.slice(0, 6) + " · " + o.status.replaceAll("_", " "),
         "event",
-      ),
-    ).catch(() => bubble("Live updates paused. Use Track order."));
+      );
+    if (opts.poll) {
+      let last = "";
+      const poll = setInterval(async () => {
+        try {
+          const o = await api("latest");
+          if (o && last !== o.id + o.status) {
+            last = o.id + o.status;
+            notifyOrder(o);
+          }
+        } catch {
+          clearInterval(poll);
+        }
+      }, 4000);
+    } else
+      lines(await api("events"), notifyOrder).catch(() =>
+        bubble("Live updates paused. Use Track order."),
+      );
   } catch {
     token = null;
     settings();

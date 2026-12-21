@@ -15,6 +15,14 @@ npm start
 
 Open http://localhost:3000 and choose **Try as guest**. For a demo, use Bengaluru, vegetarian and peanut allergy. Try “spicy under ₹300 in 30 minutes”, “make it two”, then “yes”. Watch the cart total and tracking messages. Try “my usual” for the first item of the latest non-cancelled order. Speech recognition fills the composer for review on supported browsers. Limited Hinglish includes “teekha khana 250 se kam” and “haan”.
 
+## Try the advanced flows
+
+* **Local AI** — With Ollama running and qwen3.5:4b installed, set `$env:OLLAMA_MODEL="qwen3.5:4b"` in PowerShell before starting. Try “I have a sweet tooth”. The model can propose a cuisine and spice preference for unfamiliar phrasing. Select a dish before it enters the cart. Recognized requests bypass inference.
+* **Share a meal** — Create an invite from Group order. Open the link in another browser profile, choose the same city and build a guest cart. Send a portion to the host. Both profiles must allow it. The host reviews the updated total before checkout. Invites expire after 30 minutes.
+* **Time of day** — “Suggest a meal” uses Indian local time and the profile budget. Breakfast suggestions prioritize mild food.
+* **Explicit budgets** — Try “spicy under ₹300”, then “make it 50”. To change the ceiling, say “budget 500”. Profile defaults trigger warnings, while explicit cart limits block checkout.
+* **Deployment test** — Run `node smoke.mjs https://your-domain` against your own simulator. It creates a guest, lists tools, places and cancels one simulated order, and checks model suggestions when enabled.
+
 ## Connect an MCP assistant
 
 Create a fresh test user with this request. Replace the origin with your deployment URL for remote clients.
@@ -54,11 +62,11 @@ Show the preview and obtain approval before placement. For totals above ₹2,000
 | --- | ---: |
 | Task success | 35/40 (87.5%) |
 | Measured constraint violations | 0/40 |
-| Mean MCP calls per task | 3.525 |
-| Mean latency including affirmative follow-ups, excluding signup | 46 ms |
+| Mean MCP calls per task | 3.925 |
+| Mean latency including affirmative follow-ups, excluding signup | 71 ms |
 | Model cost per task | $0 |
 
-Genie uses a rules-based planner with no hosted model. Tool events stream as calls finish, followed by chunked reply text. The harness checks declared diet, allergens, explicit totals, premature placement, expected clarifications, refusals and selected dish constraints. It counts unavailable requests as failures when a concrete preview is expected. Separate assertions cover MCP schemas, authentication, user isolation, expiry, stale IDs, replay, closed kitchens, high-value approval, cancellation and quantity edits. The process fails on measured violations or assertion failures. Task misses are reported separately.
+The benchmark uses deterministic routing with Ollama disabled. Latency excludes model inference and public network time. Tool events stream as calls finish, followed by chunked reply text. The harness checks declared diet, allergens, explicit totals, premature placement, expected clarifications, refusals and selected dish constraints. It counts unavailable requests as failures when a concrete preview is expected. Separate assertions cover the DOM checkout flow in jsdom, group invites, budget edits, alternative consent, MCP schemas, authentication, user isolation, expiry, stale IDs, replay, closed kitchens, double approval and cancellation. CI fails on a measured violation, failed assertion or fewer than 35 successful tasks.
 
 **Misses** — Pune had no paneer biryani for intent 5. Chicken biryani requests 15 and 29 and desserts under ₹150 in 20 and 34 also had no compatible local search result. Genie declines instead of silently substituting. Intent 6 names an unknown restaurant, so the test checks clarification. The MCP suite separately checks that injected descriptions stay out of search output.
 

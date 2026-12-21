@@ -61,6 +61,7 @@ export const inputs = {
   add_to_cart: {
     dish_id: id,
     quantity: qty.default(1),
+    max_total: num.nonnegative().optional(),
     mode: z.enum(["add", "set", "replace"]).default("add"),
     ...filters,
   },
@@ -230,6 +231,25 @@ export function run(uid, name, args) {
         high_value: total > 2000,
       };
     };
+    function reviewed() {
+      const v = view(),
+        excluded = u.filters?.exclude_allergens || [];
+      check(
+        !v.items.some((d) =>
+          d.allergens.some(
+            (a) =>
+              excluded.includes(a) ||
+              (a.includes("nut") && excluded.includes("nut")),
+          ),
+        ),
+        "Remove excluded ingredients before checkout",
+      );
+      check(
+        u.limit == null || v.total <= u.limit,
+        "Cart exceeds your explicit limit",
+      );
+      return v;
+    }
     switch (name) {
       case "search_restaurants":
         return {
@@ -267,7 +287,11 @@ export function run(uid, name, args) {
             a.quantity + (a.mode === "add" ? u.cart[key] || 0 : 0),
           );
         } else delete u.cart[key];
+        if (a.max_total != null)
+          check(view().total <= a.max_total, "Cart would exceed your limit");
         u.preview = null;
+        u.pending = null;
+        u.offers = null;
         return view();
       }
       case "view_cart":
@@ -281,7 +305,7 @@ export function run(uid, name, args) {
           confirmation_id: randomUUID(),
           expires_at: Date.now() + 300000,
         };
-        return { ...view(), ...u.preview };
+        return { ...reviewed(), ...u.preview };
       }
       case "place_order": {
         check(
@@ -289,7 +313,7 @@ export function run(uid, name, args) {
             Date.now() < u.preview.expires_at,
           "Invalid or expired confirmation",
         );
-        const v = view();
+        const v = reviewed();
         check(
           !v.high_value || a.confirm_high_value,
           "Ask again above ₹2,000 and set confirm_high_value",
@@ -298,6 +322,11 @@ export function run(uid, name, args) {
         u.orders.unshift(o);
         u.cart = {};
         u.preview = null;
+        u.pending = null;
+        u.offers = null;
+        u.group = null;
+        u.filters = {};
+        u.limit = null;
         return { order: { ...o, status: "PLACED" } };
       }
       default: {

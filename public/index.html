@@ -23,7 +23,7 @@
         <div id="chips">
           <button>Spicy under ₹300</button><button>Masala dosa</button
           ><button>Jain lunch</button><button>Teekha khana ₹250 se kam</button
-          ><button>My usual</button>
+          ><button>My usual</button><button>Suggest a meal</button>
         </div>
       </div>
       <form id="compose">
@@ -61,6 +61,17 @@
       <small>PROFILE &amp; DELIVERY</small>
       <p id="summary"></p>
       <button id="edit">Edit preferences</button>
+      <details id="group">
+        <summary>Group order</summary>
+        <p>
+          Friends can add one portion at a time for 30 minutes. Only you can
+          check out.
+        </p>
+        <button id="invite">Create link</button>
+        <button id="revoke">End invite</button>
+        <input id="link" aria-label="Invite link" hidden readonly />
+        <p id="groupStatus" role="status"></p>
+      </details>
       <p class="note">
         Simulated delivery · No real payments<br />Allergy checks use listed
         ingredients only.
@@ -69,6 +80,7 @@
   </main>
   <dialog id="settings">
     <form id="account">
+      <small>SIMULATED ORDERS · USE SAMPLE DETAILS</small>
       <div class="line">
         <h2>Make Genie yours</h2>
         <button type="button" id="closeBtn">×</button>

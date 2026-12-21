@@ -164,4 +164,42 @@ await turn("make it 50");
 assert(!(await turn("yes")).some((e) => e.tool === "place_order"));
 assert((await turn("yes")).some((e) => e.tool === "place_order" && !e.error));
 console.log("Multi-turn checks passed");
-process.exit(violations ? 1 : 0);
+const guest = await fresh({ city: "Bengaluru", diet: "nonveg" });
+const { key: invite } = await post("group", {}, demo);
+await post("add_to_cart", { dish_id: "D0001" }, guest);
+await post("add_to_cart", { dish_id: "D0002" }, guest);
+async function contribute(dish_id) {
+  return fetch(base + "/api/contribute", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + guest,
+    },
+    body: JSON.stringify({ key: invite, dish_id }),
+  });
+}
+assert.equal((await contribute("D0002")).status, 400);
+assert.equal((await contribute("D0001")).status, 200);
+await turn("preview");
+await contribute("D0001");
+assert(!(await turn("yes")).some((x) => x.tool === "place_order"));
+await post("group", { close: true }, demo);
+assert.equal((await contribute("D0001")).status, 400);
+await turn("clear cart");
+await turn("spicy under 300");
+assert(!(await turn("make it 50")).some((x) => x.tool === "add_to_cart"));
+const pune = await fresh({ city: "Pune", diet: "veg" });
+const alternative = await post("chat", { message: "10 paneer biryanis" }, pune);
+assert(
+  alternative.some((e) => e.choices) &&
+    !alternative.some((e) => e.tool === "add_to_cart"),
+);
+assert(
+  (await post("chat", { message: "option 1" }, pune)).some(
+    (e) => e.cart?.confirmation_id && e.cart.items[0].quantity === 10,
+  ),
+);
+console.log("Group, budget and alternative selection passed");
+const { testUI } = await import("./ui-test.mjs");
+await testUI(base, await fresh({ city: "Bengaluru", diet: "veg" }));
+process.exit(violations || success < 35 ? 1 : 0);

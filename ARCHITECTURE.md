@@ -16,4 +16,10 @@ External assistants enter at /mcp. REST consumers POST the same arguments to /ap
 
 ## Operating limits
 
+Optional local inference sends only the current unrecognized utterance to the loopback Ollama endpoint. A strict schema limits output to a cuisine and mild flag. The model cannot access credentials, restaurant descriptions, checkout tools or conversation history. The planner offers short-lived choices, checks the selected dish against the owner profile again, and then requests review. A busy or unavailable model falls back to clarification.
+
+Group invitations use random capabilities in URL fragments. SQLite stores only the digest and expiry. An authenticated participant can contribute one portion of an item from their own cart, subject to the host profile and explicit limit. A contribution invalidates pending approval. Participants cannot retrieve the host address or place the order. Profile changes, checkout, revocation and issuing another invite close the old link.
+
+The server binds to loopback by default. Set BIND=0.0.0.0 for containers. SSE is the default tracking channel. Set POLL_TRACKING=1 for proxies that buffer SSE. The browser will poll the latest order every four seconds.
+
 Single process with a writable SQLite volume. Busy chat turns are rejected per user. Production scaling would require shared turn coordination, normalized order storage, bounded session cleanup, TLS and gateway rate limits, particularly on guest creation. This is a simulator. No payments or deliveries occur.
