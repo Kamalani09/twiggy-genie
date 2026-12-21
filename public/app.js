@@ -74,6 +74,7 @@ account.onsubmit = async (e) => {
   }
 };
 function cart(c) {
+  $("jump").textContent = "Cart · ₹" + c.total;
   $("basket").textContent = c.items.length ? "" : "Your cart is empty.";
   let count = 0;
   for (const d of c.items) {
@@ -94,6 +95,58 @@ function cart(c) {
   $("review").disabled = !count;
 }
 const feed = $("feed");
+const cuisines = [
+  "South Indian",
+  "North Indian",
+  "Chinese",
+  "Biryani",
+  "Healthy",
+  "Street Food",
+  "Desserts",
+  "Seafood",
+];
+function card(parent, d, onClick) {
+  const btn = node("button", "", parent, "dish");
+  const photo = node(
+    "div",
+    "",
+    btn,
+    "photo cuisine" + cuisines.indexOf(d.cuisine),
+  );
+  photo.title = "Illustrative " + d.cuisine + " cuisine photo";
+  node("small", d.cuisine + " · ★ " + d.rating, btn);
+  node("strong", d.name, btn);
+  node("div", d.restaurant, btn, "restaurant");
+  node(
+    "div",
+    "₹" + d.price * (d.quantity || 1) + " · " + d.eta + " min",
+    btn,
+    "price",
+  );
+  node(
+    "div",
+    d.veg_type +
+      " · " +
+      (d.allergens.length ? d.allergens.join(", ") : "No allergens listed"),
+    btn,
+    "ingredients",
+  );
+  btn.onclick = onClick;
+}
+async function explore() {
+  const { restaurants } = await api("search_restaurants", {});
+  const seen = new Set();
+  const picks = restaurants
+    .filter((r) => !seen.has(r.cuisine) && seen.add(r.cuisine))
+    .slice(0, 3);
+  if (!picks.length) return;
+  node("small", "LOCAL PICKS · CUISINE PHOTOS ARE ILLUSTRATIVE", $("explore"));
+  const grid = node("div", "", $("explore"), "grid");
+  for (const r of picks)
+    card(grid, { ...r.best, restaurant: r.name, cuisine: r.cuisine }, () =>
+      send("Add dish " + r.best.id),
+    );
+}
 const invite = new URLSearchParams(location.hash.slice(1)).get("join");
 let polling;
 async function share(close) {
@@ -201,10 +254,14 @@ async function send(text) {
     });
     if (!tools) trace.remove();
     const buttons = node("div", "", feed, "actions");
-    if (choices)
-      choices.forEach((name, i) => {
-        node("button", name, buttons).onclick = () => send("option " + (i + 1));
+    if (choices) {
+      const grid = node("div", "", buttons, "grid");
+      choices.forEach((d, i) => {
+        if (typeof d === "string")
+          node("button", d, grid).onclick = () => send("option " + (i + 1));
+        else card(grid, d, () => send("option " + (i + 1)));
       });
+    }
     if (
       answer?.textContent.includes("Reply yes") ||
       answer?.textContent.includes("again with")
@@ -269,11 +326,37 @@ if (token)
       ...p.allergens.map((a) => "No " + a),
     ].join(" · ");
     cart(await api("view_cart", {}));
-    const notifyOrder = (o) =>
+    explore().catch(() => {});
+    const notifyOrder = (o) => {
+      const panel = $("progress");
+      panel.hidden = false;
+      panel.replaceChildren();
+      const stages = [
+        "PLACED",
+        "ACCEPTED",
+        "PREPARING",
+        "OUT_FOR_DELIVERY",
+        "DELIVERED",
+      ];
+      node("small", "SIMULATED DELIVERY · " + o.id.slice(0, 6), panel);
+      node("strong", o.status.replaceAll("_", " "), panel);
+      if (o.status !== "CANCELLED") {
+        const track = node("div", "", panel, "route");
+        stages.forEach(
+          (s, i) =>
+            (node(
+              "div",
+              "",
+              track,
+              i <= stages.indexOf(o.status) ? "done" : "",
+            ).title = s),
+        );
+      }
       bubble(
         "● Order " + o.id.slice(0, 6) + " · " + o.status.replaceAll("_", " "),
         "event",
       );
+    };
     if (opts.poll) {
       let last = "";
       const poll = setInterval(async () => {

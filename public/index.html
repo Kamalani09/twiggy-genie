@@ -5,14 +5,19 @@
     content="width=device-width, initial-scale=1"
   /><title>Twiggy · Genie</title>
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/menu.css" />
   <header>
-    <b><i>✦</i> twiggy <em>Genie</em></b
-    ><button id="locationBtn">Set preferences</button>
+    <b><i>✦</i> twiggy <em>Genie</em></b>
+    <div class="nav">
+      <a href="#cartPanel" id="jump">Cart · ₹0</a
+      ><button id="locationBtn">Set preferences</button>
+    </div>
   </header>
   <main>
     <section>
       <div id="feed" aria-live="polite">
         <div class="intro">
+          <div class="photo cuisine8" aria-hidden="true"></div>
           <small>✦ &nbsp; YOUR FOOD ASSISTANT</small>
           <h1>What are you<br />craving<span> today?</span></h1>
           <p>
@@ -20,6 +25,7 @@
             before it’s placed.
           </p>
         </div>
+        <div id="explore"></div>
         <div id="chips">
           <button>Spicy under ₹300</button><button>Masala dosa</button
           ><button>Jain lunch</button><button>Teekha khana ₹250 se kam</button
@@ -42,7 +48,8 @@
         </div>
       </form>
     </section>
-    <aside>
+    <aside id="cartPanel">
+      <div id="progress" hidden></div>
       <div class="line">
         <h2>Your cart</h2>
         <small id="count">0 ITEMS</small>
@@ -80,6 +87,10 @@
   </main>
   <dialog id="settings">
     <form id="account">
+      <div class="welcome">
+        <div class="photo cuisine8"></div>
+        <strong>twiggy <em>Genie</em></strong>
+      </div>
       <small>SIMULATED ORDERS · USE SAMPLE DETAILS</small>
       <div class="line">
         <h2>Make Genie yours</h2>

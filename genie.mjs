@@ -1,5 +1,5 @@
 import { read, update, allergens } from "./commerce.mjs";
-import { interpret } from "./planner.mjs";
+import { interpret, rank } from "./planner.mjs";
 import dishes from "./twiggy_genie_v1/dishes.json" with { type: "json" };
 import restaurants from "./twiggy_genie_v1/restaurants.json" with { type: "json" };
 const names = [
@@ -69,6 +69,18 @@ export async function chat(uid, message, call, emit = () => {}) {
   }
   if (/^(preview|checkout|show cart|cart|order now)$/.test(t))
     return current ? preview() : ask;
+  const direct = t.match(/^add dish (d\d{4})$/);
+  if (direct) {
+    await call("add_to_cart", {
+      dish_id: direct[1].toUpperCase(),
+      quantity: 1,
+      max_total: limit ?? undefined,
+      exclude_allergens: filters.exclude_allergens || [],
+      veg: filters.veg,
+      diet: filters.diet,
+    });
+    return preview();
+  }
   const pick = t.match(/^option ([123])$/);
   if (pick) {
     const item = offers?.[Number(pick[1]) - 1];
@@ -207,7 +219,11 @@ export async function chat(uid, message, call, emit = () => {}) {
   if (cuisine) f.cuisine = cuisine;
   async function suggest(options, lead) {
     const { restaurants: results } = await call("search_restaurants", options);
-    const shortlist = results
+    const ranked =
+      /^(recommend|suggest|what should i eat|surprise me|show|compare)/.test(t)
+        ? await rank(t, results.slice(0, 12), emit)
+        : results;
+    const shortlist = ranked
       .filter(
         (r, i, list) =>
           list.findIndex((x) => x.best.name === r.best.name) === i,
@@ -227,7 +243,14 @@ export async function chat(uid, message, call, emit = () => {}) {
         until: Date.now() + 300000,
       })),
     });
-    emit({ choices: shortlist.map(({ best }) => best.name) });
+    emit({
+      choices: shortlist.map(({ best, name, cuisine }) => ({
+        ...best,
+        restaurant: name,
+        cuisine,
+        quantity: count,
+      })),
+    });
     return (
       lead +
       "\n" +
@@ -247,10 +270,12 @@ export async function chat(uid, message, call, emit = () => {}) {
             " min",
         )
         .join("\n") +
-      "\nWhich would you like? Reply option 1, 2 or 3."
+      "\nWhich would you like? Reply with “option” and its number."
     );
   }
-  if (/^(recommend|suggest|what should i eat|surprise me)/.test(t)) {
+  if (
+    /^(recommend|suggest|what should i eat|surprise me|show|compare)/.test(t)
+  ) {
     const hour = Number(
       new Date().toLocaleString("en-GB", {
         hour: "2-digit",
@@ -269,7 +294,7 @@ export async function chat(uid, message, call, emit = () => {}) {
       {
         ...f,
         max_price: f.max_price ?? profile.budget,
-        ...(hour < 11 ? { max_spice: 2 } : {}),
+        ...(hour < 11 && !f.min_spice && !f.max_spice ? { max_spice: 2 } : {}),
       },
       "My " + meal + " picks for " + profile.city,
     );

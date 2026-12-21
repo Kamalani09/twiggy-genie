@@ -152,6 +152,8 @@ assert(
   ),
 );
 console.log("MCP checks passed");
+const { safetyTests } = await import("./safety-test.mjs");
+await safetyTests(client);
 const demo = await fresh({ city: "Bengaluru", diet: "veg" });
 const turn = (message) => post("chat", { message }, demo);
 await turn("order 10 masala dosa");

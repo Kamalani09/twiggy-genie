@@ -1,0 +1,276 @@
+body {
+  background: linear-gradient(130deg, #f8f7ef, #f4f6ef 65%, #eef3e8);
+  min-height: 100dvh;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#jump {
+  font-size: 14px;
+  color: #174b38;
+  text-decoration: none;
+  font-weight: 600;
+}
+#feed {
+  scrollbar-width: thin;
+  scrollbar-color: #c4d0c4 transparent;
+}
+.intro,
+.welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #103e31;
+  color: white;
+  border-radius: 24px;
+  padding: 26px;
+  max-width: none;
+}
+.intro p {
+  font-size: 14px;
+  color: #d6e7da;
+  max-width: 62%;
+  margin: 0;
+}
+.intro small {
+  color: #e1edbd;
+}
+.intro h1 {
+  font-size: clamp(38px, 4vw, 60px);
+  margin: 13px 0;
+}
+.intro span {
+  color: #ffaf78;
+}
+.photo {
+  background-image: url(/food.png);
+  background-size: 304% 304%;
+  background-color: #e1e5ce;
+}
+.cuisine0 {
+  background-position: 0% 0%;
+}
+.cuisine1 {
+  background-position: 50% 0%;
+}
+.cuisine2 {
+  background-position: 100% 0%;
+}
+.cuisine3 {
+  background-position: 0% 50%;
+}
+.cuisine4 {
+  background-position: 50% 50%;
+}
+.cuisine5 {
+  background-position: 100% 50%;
+}
+.cuisine6 {
+  background-position: 0% 100%;
+}
+.cuisine7 {
+  background-position: 50% 100%;
+}
+.cuisine8 {
+  background-position: 100% 100%;
+}
+.intro .photo,
+.welcome .photo {
+  position: absolute;
+  z-index: -1;
+  width: 44%;
+  aspect-ratio: 1;
+  right: -7%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-12deg);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 9px #ffffff18,
+    0 0 0 24px #ffffff0a;
+}
+.welcome {
+  padding: 18px;
+  margin: -10px -10px 12px;
+  border-radius: 16px;
+  font-size: 24px;
+}
+.welcome em {
+  color: #ffbd91;
+}
+#explore {
+  margin: 18px 0 12px;
+}
+#explore small {
+  letter-spacing: 0.8px;
+  font-size: 10px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 6px 0;
+}
+.dish {
+  border-radius: 17px;
+  overflow: hidden;
+  padding: 0 0 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  transition: transform 0.18s;
+  overflow-wrap: anywhere;
+}
+.dish:hover {
+  transform: translateY(-3px);
+}
+.dish .photo {
+  height: clamp(82px, 8vw, 128px);
+  margin-bottom: 6px;
+  background-size: 304% auto;
+}
+.dish > *:not(.photo) {
+  margin-inline: 12px;
+}
+.dish strong {
+  font: 600 15px/1.25 system-ui;
+}
+.dish small {
+  font-size: 10px;
+  letter-spacing: 0.4px;
+}
+.restaurant,
+.ingredients {
+  font-size: 12px;
+  color: #5a7067;
+}
+.restaurant {
+  margin-bottom: 6px;
+}
+.dish .price {
+  margin-top: auto;
+  font-weight: 700;
+  color: #ad401c;
+}
+#compose {
+  margin-top: 12px;
+  border-color: #cdd9cc;
+  box-shadow: 0 12px 32px #183c3110;
+}
+#compose:focus-within {
+  border-color: #36775b;
+}
+#progress {
+  background: #f2f7e6;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+#progress strong {
+  display: block;
+  margin: 6px 0;
+}
+.route {
+  display: flex;
+  gap: 4px;
+}
+.route div {
+  height: 6px;
+  flex: 1;
+  background: #d9dfd1;
+  border-radius: 6px;
+}
+.route .done {
+  background: #267054;
+  animation: arrive 0.45s ease-out;
+}
+@keyframes arrive {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 980px) {
+  main {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 18px;
+  }
+  .grid {
+    display: flex;
+    overflow: auto;
+    scroll-snap-type: x mandatory;
+  }
+  .dish {
+    min-width: 166px;
+    scroll-snap-align: start;
+  }
+  .intro {
+    padding: 19px;
+  }
+  .intro .photo {
+    right: -12%;
+  }
+}
+@media (max-width: 760px) {
+  section {
+    height: calc(100dvh - 95px);
+  }
+  #feed {
+    padding-right: 0;
+  }
+  .intro h1 {
+    font-size: 36px;
+  }
+  .intro p {
+    font-size: 13px;
+  }
+  .intro small {
+    font-size: 9px;
+  }
+  .intro .photo {
+    width: 45%;
+    right: -10%;
+  }
+  header b {
+    font-size: 17px;
+  }
+  header em {
+    font-size: 18px;
+  }
+  .nav {
+    gap: 6px;
+  }
+  #jump,
+  #locationBtn {
+    font-size: 12px;
+  }
+  #compose {
+    padding: 10px;
+  }
+  #compose textarea {
+    font-size: 16px;
+  }
+  .dish .photo {
+    height: 92px;
+  }
+}
+@media (max-width: 420px) {
+  header em {
+    display: none;
+  }
+  .intro .photo {
+    right: -18%;
+  }
+  .intro p {
+    max-width: 78%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

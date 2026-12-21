@@ -16,7 +16,7 @@ External assistants enter at /mcp. REST consumers POST the same arguments to /ap
 
 ## Operating limits
 
-Optional local inference sends only the current unrecognized utterance to the loopback Ollama endpoint. A strict schema limits output to a cuisine and mild flag. The model cannot access credentials, restaurant descriptions, checkout tools or conversation history. The planner offers short-lived choices, checks the selected dish against the owner profile again, and then requests review. A busy or unavailable model falls back to clarification.
+Optional local inference has two paths. Unrecognized utterances go to a cuisine and spice classifier. Recommendation requests send the current message and up to 12 eligible dish summaries to a local ranker. It can return only up to three bounded indices. Invalid output, busy inference or a timeout falls back to the catalogue ranking or a clarification. The server never supplies login tokens, restaurant descriptions, checkout tools or conversation history to the model. The planner offers short-lived choices, checks the selected dish against the owner profile again, and then requests review.
 
 Group invitations use random capabilities in URL fragments. SQLite stores only the digest and expiry. An authenticated participant can contribute one portion of an item from their own cart, subject to the host profile and explicit limit. A contribution invalidates pending approval. Participants cannot retrieve the host address or place the order. Profile changes, checkout, revocation and issuing another invite close the old link.
 

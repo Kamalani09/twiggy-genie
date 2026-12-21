@@ -58,4 +58,24 @@ if ((await (await request("/health")).json()).model) {
   assert(events.some((e) => e.choices));
   assert(!events.some((e) => e.tool === "add_to_cart"));
   console.log("Model-assisted suggestions passed");
+  const ranked = (
+    await (
+      await request("/api/chat", { message: "Compare quick meals under 450" })
+    ).text()
+  )
+    .trim()
+    .split("\n")
+    .map(JSON.parse);
+  assert(ranked.some((e) => e.planner?.includes("ranked menu")));
+  const cards = ranked.find((e) => e.choices).choices;
+  assert(
+    cards.length &&
+      cards.every(
+        (d) =>
+          d.price <= 450 &&
+          d.veg_type === "veg" &&
+          !d.allergens.includes("peanut"),
+      ),
+  );
+  console.log("Model-ranked cards passed");
 }

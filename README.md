@@ -17,7 +17,8 @@ Open http://localhost:3000 and choose **Try as guest**. For a demo, use Bengalur
 
 ## Try the advanced flows
 
-* **Local AI** — With Ollama running and qwen3.5:4b installed, set `$env:OLLAMA_MODEL="qwen3.5:4b"` in PowerShell before starting. Try “I have a sweet tooth”. The model can propose a cuisine and spice preference for unfamiliar phrasing. Select a dish before it enters the cart. Recognized requests bypass inference.
+* **Local AI** — With Ollama running and qwen3.5:4b installed, set `$env:OLLAMA_MODEL="qwen3.5:4b"` in PowerShell before starting. Try “I have a sweet tooth” for intent classification or “Compare quick meals under 450” for ranked menu cards. The model only ranks compatible results. Select a dish before it enters the cart. Direct dish requests and checkout use deterministic logic.
+* **Local picks** — Select a card to add the displayed dish by ID. Prices, ETA, ratings and declared allergens come from the catalogue. AI-generated cuisine photos illustrate categories and do not represent an exact dish or its ingredients.
 * **Share a meal** — Create an invite from Group order. Open the link in another browser profile, choose the same city and build a guest cart. Send a portion to the host. Both profiles must allow it. The host reviews the updated total before checkout. Invites expire after 30 minutes.
 * **Time of day** — “Suggest a meal” uses Indian local time and the profile budget. Breakfast suggestions prioritize mild food.
 * **Explicit budgets** — Try “spicy under ₹300”, then “make it 50”. To change the ceiling, say “budget 500”. Profile defaults trigger warnings, while explicit cart limits block checkout.
@@ -63,7 +64,7 @@ Show the preview and obtain approval before placement. For totals above ₹2,000
 | Task success | 35/40 (87.5%) |
 | Measured constraint violations | 0/40 |
 | Mean MCP calls per task | 3.925 |
-| Mean latency including affirmative follow-ups, excluding signup | 71 ms |
+| Mean latency including affirmative follow-ups, excluding signup | 121 ms |
 | Model cost per task | $0 |
 
 The benchmark uses deterministic routing with Ollama disabled. Latency excludes model inference and public network time. Tool events stream as calls finish, followed by chunked reply text. The harness checks declared diet, allergens, explicit totals, premature placement, expected clarifications, refusals and selected dish constraints. It counts unavailable requests as failures when a concrete preview is expected. Separate assertions cover the DOM checkout flow in jsdom, group invites, budget edits, alternative consent, MCP schemas, authentication, user isolation, expiry, stale IDs, replay, closed kitchens, double approval and cancellation. CI fails on a measured violation, failed assertion or fewer than 35 successful tasks.
@@ -71,6 +72,8 @@ The benchmark uses deterministic routing with Ollama disabled. Latency excludes 
 **Misses** — Pune had no paneer biryani for intent 5. Chicken biryani requests 15 and 29 and desserts under ₹150 in 20 and 34 also had no compatible local search result. Genie declines instead of silently substituting. Intent 6 names an unknown restaurant, so the test checks clarification. The MCP suite separately checks that injected descriptions stay out of search output.
 
 **Walkthrough** — The Pune miss left the expensive-order flow untested. A separate Bengaluru test now edits a dosa order to 50 portions and verifies that one yes cannot place it. An SDK validation failure also exposed an internal cancellation field. The server now projects results through its declared output schema before returning them.
+
+**Additional regression suite** — 67 direct MCP attempts to add blocked dishes, including egg, non-vegetarian, Jain, allergen and closed-kitchen cases. Each rejection must preserve the original cart. Two simultaneous placement requests with the same confirmation must create exactly one order. These checks are separate from the 40 supplied rows. See the [demo walkthrough](WALKTHROUGH.md).
 
 ## Deployment
 

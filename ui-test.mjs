@@ -34,6 +34,13 @@ export async function testUI(base, token) {
     for (let i = 0; i < 100 && el("send").disabled; i++) await wait(50);
     assert.match(el("feed").textContent, /Order placed/);
     assert.match(el("count").textContent, /0 ITEMS/);
+    const pick = el("explore").querySelector(".dish");
+    assert(pick);
+    const shown = pick.querySelector("strong").textContent;
+    pick.click();
+    for (let i = 0; i < 100 && el("send").disabled; i++) await wait(50);
+    assert(el("basket").textContent.includes(shown));
+    assert(el("feed").querySelector(".actions button"));
     console.log("DOM checkout passed");
   } finally {
     stream.abort();
