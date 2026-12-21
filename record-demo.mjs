@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+﻿import { chromium } from "playwright";
 import { setTimeout as pause } from "node:timers/promises";
 import { mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -31,7 +31,7 @@ try {
   await hold(3);
   await page.getByText("Try as guest").click();
   await page.locator("#explore .dish").first().waitFor();
-  await page.waitForLoadState("networkidle");
+  await pause(1100);
   await hold(4);
   await ask("Something spicy under 300 in 30 minutes, no peanuts", /Reply yes/);
   await page.locator("#feed details summary").last().click();
@@ -44,7 +44,7 @@ try {
   await page.locator("#progress strong").waitFor();
   await hold(3);
   await page.goto(base + "/judges.html");
-  await page.waitForLoadState("networkidle");
+  await pause(1100);
   await hold(3);
   await page.locator("#run").click();
   await page.getByText(/6 checks passed/).waitFor();
