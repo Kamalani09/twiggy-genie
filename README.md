@@ -4,6 +4,27 @@
 
 Production runs on Vercel and Neon PostgreSQL. No local process is required. The hosted chat uses MiniLM semantic search for unfamiliar requests and menu ranking. Code enforces the profile and checkout rules. Local installations can optionally use Ollama. The public MCP URL is `https://twiggy-genie-kamalani09.vercel.app/mcp`.
 
+![Desktop guest view with menu suggestions and cart](docs/chat-1440.png)
+
+[Mobile screenshot](docs/chat-360.png) · [Submission summary](SUBMISSION.md)
+
+## How a request reaches checkout
+
+```mermaid
+flowchart TD
+  Claude[Claude Desktop] -->|stdio| Bridge[Guest bridge]
+  Bridge --> Remote[Authenticated HTTP /mcp]
+  External[Remote MCP client] --> Remote
+  Remote --> Tools[Eight MCP tools]
+  Chat[Hosted Genie] -->|In-process MCP| Tools
+  Chat --> Rank[MiniLM menu ranking]
+  Tools --> Guard[Profile checks and confirmation]
+  Guard --> DB[(Neon hosted or SQLite local)]
+  DB --> Simulator[Simulated delivery status]
+```
+
+[Architecture](ARCHITECTURE.md) · [Demo script and interview Q&A](INTERVIEW.md) · [Recorded walkthrough workflow](https://github.com/Kamalani09/twiggy-genie/actions/runs/50866161091)
+
 ### Claude Desktop
 
 Run `npm ci`, then add an entry under mcpServers with command set to your Node executable, args containing the absolute path to claude-bridge.mjs, and env.TWIGGY_URL set to the production origin above. Fully quit and reopen Claude Desktop. The bridge starts a fresh Bengaluru vegetarian guest with peanut exclusion and ₹500 default budget on each launch. It exposes the eight tools over stdio and forwards calls to the authenticated HTTP endpoint. Without TWIGGY_URL it connects to localhost port 3000. Run `node bridge-test.mjs` with the same environment to verify the bridge.
@@ -71,6 +92,8 @@ Show the preview and obtain approval before placement. For totals above ₹2,000
 
 ## Evaluation
 
+[Inspect every recorded outcome or run six live checks](https://twiggy-genie-kamalani09.vercel.app/judges.html). Run `node eval.mjs --report` to refresh `public/benchmark.json` locally. Ordinary tests leave the snapshot unchanged.
+
 `npm test` starts an isolated in-memory server on port 31782, creates fresh profiles and runs all 40 supplied rows through chat and the official Streamable HTTP client. Several scenarios repeat across cities. Results from a local Node 22.20 run:
 
 | Metric | Result |
@@ -78,7 +101,7 @@ Show the preview and obtain approval before placement. For totals above ₹2,000
 | Task success | 35/40 (87.5%) |
 | Measured constraint violations | 0/40 |
 | Mean MCP calls per task | 4.0 |
-| Mean latency including affirmative follow-ups, excluding signup | 93 ms |
+| Mean latency including affirmative follow-ups, excluding signup | 26 ms |
 | Model cost per task | $0 |
 
 The benchmark uses deterministic routing with Ollama disabled. Latency excludes model inference and public network time. Tool events stream as calls finish, followed by chunked reply text. The harness checks declared diet, allergens, explicit totals, premature placement, expected clarifications, refusals and selected dish constraints. It counts unavailable requests as failures when a concrete preview is expected. Separate assertions cover the DOM checkout flow in jsdom, group invites, budget edits, alternative consent, MCP schemas, authentication, user isolation, expiry, stale IDs, replay, closed kitchens, double approval and cancellation. CI fails on a measured violation, failed assertion or fewer than 35 successful tasks.
