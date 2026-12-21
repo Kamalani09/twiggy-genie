@@ -2,6 +2,52 @@ body {
   background: linear-gradient(130deg, #f8f7ef, #f4f6ef 65%, #eef3e8);
   min-height: 100dvh;
 }
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  float: right;
+  margin-left: 8px;
+}
+.stepper button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 4px;
+  font-size: 18px;
+}
+#basket small {
+  display: block;
+  clear: both;
+  padding-bottom: 8px;
+}
+#basket .line {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.back {
+  display: none;
+}
+@media (max-width: 760px) {
+  .back {
+    display: inline-block;
+    color: #174b38;
+    padding: 8px 0;
+  }
+  .stepper button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .actions button {
+    min-height: 44px;
+  }
+  #account input:not([type="checkbox"]),
+  #account select {
+    font-size: 16px;
+  }
+  #cartPanel {
+    scroll-margin-top: 10px;
+  }
+}
 .nav {
   display: flex;
   align-items: center;
@@ -239,6 +285,52 @@ body {
   }
   header em {
     font-size: 18px;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    float: right;
+    margin-left: 8px;
+  }
+  .stepper button {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 4px;
+    font-size: 18px;
+  }
+  #basket small {
+    display: block;
+    clear: both;
+    padding-bottom: 8px;
+  }
+  #basket .line {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .back {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .back {
+      display: inline-block;
+      color: #174b38;
+      padding: 8px 0;
+    }
+    .stepper button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .actions button {
+      min-height: 44px;
+    }
+    #account input:not([type="checkbox"]),
+    #account select {
+      font-size: 16px;
+    }
+    #cartPanel {
+      scroll-margin-top: 10px;
+    }
   }
   .nav {
     gap: 6px;

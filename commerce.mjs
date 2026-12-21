@@ -62,6 +62,7 @@ export const inputs = {
     dish_id: id,
     quantity: qty.default(1),
     max_total: num.nonnegative().optional(),
+    replace_dish_id: id.optional(),
     mode: z.enum(["add", "set", "replace"]).default("add"),
     ...filters,
   },
@@ -280,6 +281,15 @@ export function run(uid, name, args) {
       }
       case "add_to_cart": {
         const key = a.dish_id;
+        if (a.replace_dish_id) {
+          check(
+            a.mode === "add" &&
+              a.quantity > 0 &&
+              Object.hasOwn(u.cart, a.replace_dish_id),
+            "Choose an existing cart item to swap",
+          );
+          delete u.cart[a.replace_dish_id];
+        }
         if (a.mode === "replace") u.cart = {};
         if (a.quantity) {
           find(key, a);

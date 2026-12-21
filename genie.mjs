@@ -1,4 +1,5 @@
 import { read, update, allergens } from "./commerce.mjs";
+import { normalizeRequest, targetItem } from "./language.mjs";
 import { interpret, rank } from "./planner.mjs";
 import dishes from "./twiggy_genie_v1/dishes.json" with { type: "json" };
 import restaurants from "./twiggy_genie_v1/restaurants.json" with { type: "json" };
@@ -7,10 +8,7 @@ const names = [
 ].sort((a, b) => b.length - a.length);
 const ask = "What would you like to eat — a dish, cuisine or spice level?";
 export async function chat(uid, message, call, emit = () => {}) {
-  const t = message
-    .toLowerCase()
-    .replace(/[.!?]+$/, "")
-    .replace(/biryanis/g, "biryani");
+  const t = normalizeRequest(message);
   const { pending, profile, filters = {}, offers, limit } = read(uid);
   const save = (x) => update(uid, (u) => Object.assign(u, x));
   save({ pending: null, offers: null });
@@ -40,7 +38,31 @@ export async function chat(uid, message, call, emit = () => {}) {
     return "Latest order · " + order.status;
   }
   const cart = await call("view_cart");
-  const current = cart.items.at(-1);
+  let current = cart.items.at(-1);
+  if (/\b(?:mat karo|mat karna|order mat|cancel mat|add mat)\b/.test(t))
+    return "No changes made.";
+  const step = t.match(/^quantity (d\d{4}) (\d{1,2})$/);
+  if (step) {
+    const item = cart.items.find((d) => d.id === step[1].toUpperCase());
+    if (!item) return "That item is no longer in your cart.";
+    const quantity = Number(step[2]);
+    if (
+      limit != null &&
+      quantity > item.quantity &&
+      cart.total + (quantity - item.quantity) * item.price > limit
+    )
+      return "That exceeds your ₹" + limit + " cart limit.";
+    const changed = await call("add_to_cart", {
+      dish_id: item.id,
+      quantity,
+      mode: "set",
+    });
+    if (!changed.items.length) {
+      save({ filters: {}, limit: null });
+      return "Cart cleared.";
+    }
+    return preview();
+  }
   if (/(?:don't|do not|never|mat karo|no)\s+(?:order|place|add|cancel)/.test(t))
     return "I left your cart and orders unchanged.";
   if (/^(?:set |change )?(?:my )?budget (?:to )?₹?\d+$/.test(t)) {
@@ -102,12 +124,7 @@ export async function chat(uid, message, call, emit = () => {}) {
     return "How many portions from 1 to 99?";
   if (/make it (?:\d+|one|two|three)|remove|clear cart|^double/.test(t)) {
     if (!current) return ask;
-    const target =
-      cart.items.find((d) =>
-        t
-          .split(" ")
-          .some((w) => w.length > 3 && d.name.toLowerCase().includes(w)),
-      ) || (cart.items.length === 1 ? current : null);
+    const target = targetItem(cart.items, t);
     if (!target && !t.includes("clear"))
       return "Which cart item should I change?";
     const amount = /remove|clear/.test(t)
@@ -134,8 +151,13 @@ export async function chat(uid, message, call, emit = () => {}) {
     return v.items.length ? preview() : "Cart cleared.";
   }
   const swap = /swap|instead|less spicy|replace/.test(t);
-  if (swap && cart.items.length !== 1)
-    return "Which single dish should I replace?";
+  if (swap) {
+    const source = t.match(/^(?:swap|replace) (.+?) (?:for|with) /)?.[1] || "";
+    current = targetItem(cart.items, source);
+    if (!current)
+      return "Which single dish should I replace? Please include the dish name or ID.";
+  }
+  const subtotal = cart.total - (swap ? current.price * current.quantity : 0);
   if (/usual|again/.test(t)) {
     if (!cart.usual) return "No previous order yet. " + ask;
     if (current) return "Please clear the cart before reordering your usual.";
@@ -154,8 +176,7 @@ export async function chat(uid, message, call, emit = () => {}) {
   );
   const count = swap ? current.quantity : q;
   const ceiling = cap ? Number(cap[1] || cap[2]) : limit;
-  if (ceiling != null)
-    f.max_price = Math.floor((ceiling - (swap ? 0 : cart.total)) / count);
+  if (ceiling != null) f.max_price = Math.floor((ceiling - subtotal) / count);
   const eta = t.match(/(\d+)\s*min/);
   if (eta) f.max_eta = Number(eta[1]);
   if (/less spicy|mild|not spicy|kam teekha|light/.test(t)) {
@@ -212,6 +233,7 @@ export async function chat(uid, message, call, emit = () => {}) {
     /chinese|south indian|north indian|dessert|street food|healthy|seafood/,
   )?.[0];
   delete f.query;
+  if (swap) delete f.cuisine;
   if (restaurant) f.query = restaurant.name;
   else if (t.includes("from "))
     return "I couldn’t identify that restaurant. Which local restaurant should I search?";
@@ -236,7 +258,9 @@ export async function chat(uid, message, call, emit = () => {}) {
           ...options,
           dish_id: best.id,
           quantity: count,
-          mode: swap ? "replace" : "add",
+          mode: "add",
+          replace_dish_id: swap ? current.id : undefined,
+          max_total: ceiling ?? undefined,
         },
         filters: options,
         limit: ceiling,
@@ -315,7 +339,7 @@ export async function chat(uid, message, call, emit = () => {}) {
     );
   }
   const { restaurants: matches } = await call("search_restaurants", f);
-  const remaining = profile.budget - (swap ? 0 : cart.total);
+  const remaining = profile.budget - subtotal;
   const sorted = matches.sort(
     (a, b) =>
       Number(a.best.price * count > remaining) -
@@ -339,7 +363,9 @@ export async function chat(uid, message, call, emit = () => {}) {
       ...f,
       dish_id: d.id,
       quantity: count,
-      mode: swap ? "replace" : "add",
+      mode: "add",
+      replace_dish_id: swap ? current.id : undefined,
+      max_total: ceiling ?? undefined,
     });
     save({ filters: f, limit: ceiling });
     return (

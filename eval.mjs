@@ -202,6 +202,35 @@ assert(
   ),
 );
 console.log("Group, budget and alternative selection passed");
+const bilingual = await fresh({ city: "Bengaluru", diet: "veg" });
+const say = (message) => post("chat", { message }, bilingual);
+const basket = async () => (await post("view_cart", {}, bilingual)).items;
+await say("mujhe do plate masala dosa bina moongphali");
+const original = (await basket())[0];
+assert.equal(original.quantity, 2);
+assert(!original.allergens.includes("peanut"));
+await say("remove paneer");
+assert.deepEqual(await basket(), [original]);
+await say("isko teen kar do");
+assert.equal((await basket())[0].quantity, 3);
+await say("add dish D0003");
+assert.equal((await basket()).length, 2);
+await say("make it two");
+assert.equal((await basket())[0].quantity, 3);
+await say("dosa ki jagah idli");
+const swapped = await basket();
+assert(swapped.some((d) => d.id === "D0003" && d.quantity === 1));
+assert(swapped.some((d) => d.name.includes("Idli") && d.quantity === 3));
+await say("idli hata do");
+assert.equal((await basket()).length, 1);
+assert(
+  !(await say("haan order mat karo")).some((x) => x.tool === "place_order"),
+);
+await say("cart dikhao");
+assert(
+  (await say("haan kar do")).some((x) => x.tool === "place_order" && !x.error),
+);
+console.log("Hinglish, ambiguous edits and multi-item swaps passed");
 const { testUI } = await import("./ui-test.mjs");
 await testUI(base, await fresh({ city: "Bengaluru", diet: "veg" }));
 process.exit(violations || success < 35 ? 1 : 0);

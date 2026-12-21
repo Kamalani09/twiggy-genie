@@ -41,7 +41,10 @@ export async function testUI(base, token) {
     for (let i = 0; i < 100 && el("send").disabled; i++) await wait(50);
     assert(el("basket").textContent.includes(shown));
     assert(el("feed").querySelector(".actions button"));
-    console.log("DOM checkout passed");
+    el("basket").querySelector('[aria-label^="Increase"]').click();
+    for (let i = 0; i < 100 && el("send").disabled; i++) await wait(50);
+    assert.match(el("count").textContent, /2 ITEMS/);
+    console.log("DOM checkout and quantity controls passed");
   } finally {
     stream.abort();
     global.fetch = original;

@@ -24,6 +24,12 @@ Open http://localhost:3000 and choose **Try as guest**. For a demo, use Bengalur
 * **Explicit budgets** — Try “spicy under ₹300”, then “make it 50”. To change the ceiling, say “budget 500”. Profile defaults trigger warnings, while explicit cart limits block checkout.
 * **Deployment test** — Run `node smoke.mjs https://your-domain` against your own simulator. It creates a guest, lists tools, places and cancels one simulated order, and checks model suggestions when enabled.
 
+## Editing an order
+
+Try “mujhe do plate masala dosa bina moongphali”, “isko teen kar do”, then “cart dikhao”. To swap a single item in a mixed cart, use “dosa ki jagah idli” or “swap dosa for idli”. Name the specific item or ID when more than one dish matches. A separate “haan kar do” approves the latest preview. Use the quantity buttons to change individual lines without typing.
+
+The MCP add_to_cart tool accepts an optional replace_dish_id in add mode. Validation and replacement run in the same transaction so an unavailable replacement cannot remove the old item. The Chromium regression suite runs via `node browser-test.mjs` after `npx playwright install chromium` and checks the guest checkout flow at 360, 768 and 1440 pixels.
+
 ## Connect an MCP assistant
 
 Create a fresh test user with this request. Replace the origin with your deployment URL for remote clients.
@@ -64,7 +70,7 @@ Show the preview and obtain approval before placement. For totals above ₹2,000
 | Task success | 35/40 (87.5%) |
 | Measured constraint violations | 0/40 |
 | Mean MCP calls per task | 3.925 |
-| Mean latency including affirmative follow-ups, excluding signup | 121 ms |
+| Mean latency including affirmative follow-ups, excluding signup | 86 ms |
 | Model cost per task | $0 |
 
 The benchmark uses deterministic routing with Ollama disabled. Latency excludes model inference and public network time. Tool events stream as calls finish, followed by chunked reply text. The harness checks declared diet, allergens, explicit totals, premature placement, expected clarifications, refusals and selected dish constraints. It counts unavailable requests as failures when a concrete preview is expected. Separate assertions cover the DOM checkout flow in jsdom, group invites, budget edits, alternative consent, MCP schemas, authentication, user isolation, expiry, stale IDs, replay, closed kitchens, double approval and cancellation. CI fails on a measured violation, failed assertion or fewer than 35 successful tasks.

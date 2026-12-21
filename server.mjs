@@ -124,7 +124,7 @@ app.post("/api/logout", (req, res) => {
 const descriptions = [
   "Search local restaurants and matching dishes. Prices INR. ETA minutes. Open only by default.",
   "List dishes compatible with your profile.",
-  "Add quantity, set absolute quantity (zero removes), or replace whole cart. Invalidates preview.",
+  "Add quantity, set absolute quantity (zero removes), or replace whole cart. For an atomic swap use mode add with replace_dish_id set to the old line. Invalidates preview.",
   "Review cart and most recent non-cancelled first item.",
   "Show user full preview and ask for explicit yes. Warn over budget. Ask twice above 2000. Valid five minutes.",
   "Only after user approval of preview. Set confirm_high_value only after second approval above INR 2000.",

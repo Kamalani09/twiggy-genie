@@ -79,6 +79,22 @@ function cart(c) {
   let count = 0;
   for (const d of c.items) {
     count += d.quantity;
+    const adjust = node("div", "", $("basket"), "stepper");
+    for (const delta of [-1, 1]) {
+      const quantity = d.quantity + delta;
+      const button = node("button", delta < 0 ? "−" : "+ ", adjust);
+      button.setAttribute(
+        "aria-label",
+        (delta < 0 ? "Decrease " : "Increase ") + d.name,
+      );
+      button.disabled = quantity > 99;
+      button.onclick = () =>
+        send(
+          "quantity " + d.id + " " + quantity,
+          quantity ? "Set " + d.name + " to " + quantity : "Remove " + d.name,
+        );
+      if (delta < 0) node("strong", d.quantity, adjust);
+    }
     const row = node("div", "", $("basket"), "line");
     node("div", d.quantity + " × " + d.name, row);
     node("strong", "₹" + d.quantity * d.price, row);
@@ -211,13 +227,13 @@ async function lines(r, fn) {
       if (row && row[0] !== ":") fn(JSON.parse(row.replace(/^data: /, "")));
   }
 }
-async function send(text) {
+async function send(text, label = text) {
   if (!text.trim() || busy) return;
   busy = true;
   $("send").disabled = true;
   document.querySelectorAll(".actions").forEach((el) => el.remove());
   $("message").value = "";
-  bubble(text, "me");
+  bubble(label, "me");
   const trace = node("details", "", feed),
     title = node("summary", "Checking…", trace);
   let answer,
@@ -302,13 +318,22 @@ $("voice").hidden = !Recognition;
 $("voice").onclick = () => {
   const mic = new Recognition();
   mic.lang = "en-IN";
+  $("voice").disabled = true;
+  mic.onerror = () =>
+    bubble("Voice input unavailable. Type your request below.");
   mic.onresult = (e) => {
     $("message").value = e.results[0][0].transcript;
   };
   mic.onend = () => {
+    $("voice").disabled = false;
     $("voice").textContent = "♬ Voice";
   };
-  mic.start();
+  try {
+    mic.start();
+  } catch {
+    $("voice").disabled = false;
+    return bubble("Voice input could not start.");
+  }
   $("voice").textContent = "Listening…";
 };
 if (token)
