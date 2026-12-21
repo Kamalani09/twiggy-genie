@@ -8,7 +8,13 @@ const names = [
   ...new Set(dishes.map((d) => d.name.toLowerCase().split(" (")[0])),
 ].sort((a, b) => b.length - a.length);
 const ask = "What would you like to eat — a dish, cuisine or spice level?";
-export async function chat(uid, message, call, emit = () => {}) {
+export async function chat(
+  uid,
+  message,
+  call,
+  emit = () => {},
+  consent = false,
+) {
   const t = normalizeRequest(message);
   const { pending, profile, filters = {}, offers, limit } = await read(uid);
   const save = (x) => update(uid, (u) => Object.assign(u, x));
@@ -241,10 +247,18 @@ export async function chat(uid, message, call, emit = () => {}) {
   else if (query) f.query = query;
   if (cuisine) f.cuisine = cuisine;
   async function suggest(options, lead) {
-    const { restaurants: results } = await call("search_restaurants", options);
+    let { restaurants: results } = await call("search_restaurants", options);
+    const ingredient = query?.match(/^(paneer|chicken) biryani$/)?.[1];
+    if (ingredient && !options.query && results.length) {
+      const closer = await call("search_restaurants", {
+        ...options,
+        query: ingredient,
+      });
+      results = [...closer.restaurants, ...results];
+    }
     const ranked =
       /^(recommend|suggest|what should i eat|surprise me|show|compare)/.test(t)
-        ? await rank(t, results.slice(0, 12), emit)
+        ? await rank(t, results.slice(0, 12), emit, consent)
         : results;
     const shortlist = ranked
       .filter(
@@ -252,7 +266,17 @@ export async function chat(uid, message, call, emit = () => {}) {
           list.findIndex((x) => x.best.name === r.best.name) === i,
       )
       .slice(0, 3);
-    if (!shortlist.length) return lead + " Would you like a different dish?";
+    if (!shortlist.length) {
+      if (ceiling != null && !options.cuisine && !options.query)
+        return (
+          "No safe match in " +
+          profile.city +
+          " within ₹" +
+          ceiling +
+          ". I kept your cart unchanged. What total budget would you like to try?"
+        );
+      return lead + " Would you like a different dish?";
+    }
     await save({
       offers: shortlist.map(({ best }) => ({
         args: {
@@ -332,7 +356,7 @@ export async function chat(uid, message, call, emit = () => {}) {
     !/spicy|mild|jain|dinner|lunch|breakfast|teekha|tikha|recommend/.test(t)
   ) {
     if (/^(something nice|make it|hello|hi)$/.test(t)) return ask;
-    const plan = await interpret(t, emit);
+    const plan = await interpret(t, emit, consent);
     if (!plan) return ask;
     return suggest(
       { ...f, cuisine: plan.cuisine, ...(plan.mild ? { max_spice: 2 } : {}) },

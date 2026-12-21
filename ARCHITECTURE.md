@@ -16,7 +16,7 @@ External assistants enter at /mcp. REST consumers POST the same arguments to /ap
 
 ## Cloud deployment
 
-On Vercel, DATABASE_URL selects the Neon PostgreSQL pool. Each user mutation locks the existing user row with SELECT FOR UPDATE until commit or rollback. The public MCP route continues to use authenticated Streamable HTTP. Hosted chat connects an SDK client to the same tool registry over an in-memory transport after authenticating the web request. This avoids recursively invoking a serverless function. Hosted tracking uses polling. The model is optional and runs only on local installations with Ollama enabled.
+On Vercel, DATABASE_URL selects the Neon PostgreSQL pool. Each user mutation locks the existing user row with SELECT FOR UPDATE until commit or rollback. The public MCP route continues to use authenticated Streamable HTTP. Hosted chat connects an SDK client to the same tool registry over an in-memory transport after authenticating the web request. This avoids recursively invoking a serverless function. Hosted tracking uses polling. Vercel runs the MiniLM encoder in process with ONNX Runtime. It compares normalized sentence embeddings and ranks eligible candidates. Its inputs exclude restaurant descriptions. A separate opt-in path can use NVIDIA through Vercel AI Gateway when access is available. It accepts only a constrained cuisine classification or validated menu indices and falls back to MiniLM on error. Local installations can also enable Ollama.
 
 ## Operating limits
 

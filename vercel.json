@@ -1,6 +1,6 @@
 {
   "framework": "express",
-  "buildCommand": "npm run seed",
+  "buildCommand": "npm run seed && node model-seed.mjs",
   "regions": ["sin1"],
   "rewrites": [{ "source": "/", "destination": "/index.html" }]
 }

@@ -32,6 +32,7 @@ function node(tag, text, parent, cls = "") {
   return el;
 }
 const opts = await api("options");
+$("permission").hidden = !opts.cloudAI;
 for (const city of opts.cities) fields.city.add(new Option(city, city));
 for (const a of opts.allergens) {
   const label = node("label", "", $("avoid")),
@@ -240,34 +241,37 @@ async function send(text, label = text) {
     choices,
     tools = 0;
   try {
-    await lines(await api("chat", { message: text }), (x) => {
-      if (x.choices) choices = x.choices;
-      if (x.planner) {
-        title.textContent = x.planner;
-        node("div", x.planner, trace);
-      }
-      if (x.tool) {
-        title.textContent =
-          ++tools + " tool calls · " + x.tool.replaceAll("_", " ");
-        delete x.args.confirmation_id;
-        node(
-          "div",
-          (x.error ? "× " : "✓ ") +
-            x.tool +
-            " · " +
-            x.ms +
-            " ms " +
-            JSON.stringify(x.args),
-          trace,
-        );
-      }
-      if (x.cart) cart(x.cart);
-      if (x.chunk) {
-        answer ??= bubble("");
-        answer.textContent += x.chunk;
-      }
-      feed.scrollTop = feed.scrollHeight;
-    });
+    await lines(
+      await api("chat", { message: text, cloudAI: $("cloudAI").checked }),
+      (x) => {
+        if (x.choices) choices = x.choices;
+        if (x.planner) {
+          title.textContent = x.planner;
+          node("div", x.planner, trace);
+        }
+        if (x.tool) {
+          title.textContent =
+            ++tools + " tool calls · " + x.tool.replaceAll("_", " ");
+          delete x.args.confirmation_id;
+          node(
+            "div",
+            (x.error ? "× " : "✓ ") +
+              x.tool +
+              " · " +
+              x.ms +
+              " ms " +
+              JSON.stringify(x.args),
+            trace,
+          );
+        }
+        if (x.cart) cart(x.cart);
+        if (x.chunk) {
+          answer ??= bubble("");
+          answer.textContent += x.chunk;
+        }
+        feed.scrollTop = feed.scrollHeight;
+      },
+    );
     if (!tools) trace.remove();
     const buttons = node("div", "", feed, "actions");
     if (choices) {

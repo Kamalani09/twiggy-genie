@@ -1,3 +1,4 @@
+import { model } from "./planner.mjs";
 import { read, update, query, groupHost, cloud } from "./storage.mjs";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import express from "express";
@@ -52,13 +53,12 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "16kb" }), express.static("public"));
 app.get("/", (_, res) => res.redirect(302, "/index.html"));
-app.get("/health", (_, res) =>
-  res.json({ ok: true, model: process.env.OLLAMA_MODEL || null }),
-);
+app.get("/health", (_, res) => res.json({ ok: true, model: model || null }));
 app.get("/api/options", (_, res) =>
   res.json({
     cities,
     allergens,
+    cloudAI: Boolean(process.env.VERCEL && model),
     poll: cloud || process.env.POLL_TRACKING === "1",
   }),
 );
@@ -274,7 +274,13 @@ app.post("/api/chat", async (req, res) => {
       if (r.structuredContent.items) emit({ cart: r.structuredContent });
       return r.structuredContent;
     }
-    const reply = await chat(uid, message, call, emit);
+    const reply = await chat(
+      uid,
+      message,
+      call,
+      emit,
+      req.body.cloudAI === true,
+    );
     for (const chunk of reply.match(/.{1,22}(?:\s|$)|\S+/gs) || [])
       emit({ chunk });
   } catch (e) {

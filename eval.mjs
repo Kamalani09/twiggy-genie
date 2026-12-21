@@ -231,6 +231,43 @@ assert(
   (await say("haan kar do")).some((x) => x.tool === "place_order" && !x.error),
 );
 console.log("Hinglish, ambiguous edits and multi-item swaps passed");
+const catalog = (
+  await import("./twiggy_genie_v1/restaurants.json", { with: { type: "json" } })
+).default;
+let alternatives = 0,
+  clarifications = 0;
+for (const row of cases.filter((c) => [5, 15, 20, 29, 34].includes(c.id))) {
+  const cuisine = row.text.includes("dessert") ? "Desserts" : "Biryani";
+  assert(
+    !catalog.some((r) => r.city === row.profile.city && r.cuisine === cuisine),
+  );
+  const session = await fresh(row.profile);
+  const steps = await post("chat", { message: row.text }, session);
+  assert(
+    !steps.some((s) => s.tool === "add_to_cart" || s.tool === "place_order"),
+  );
+  assert.equal((await post("view_cart", {}, session)).total, 0);
+  const options = steps.find((s) => s.choices)?.choices;
+  if (options) {
+    for (const d of options) {
+      assert(!d.allergens.some((a) => row.profile.allergens.includes(a)));
+      if (row.profile.diet === "veg") assert.equal(d.veg_type, "veg");
+      if (row.expect.max_total)
+        assert(d.price * d.quantity <= row.expect.max_total);
+    }
+    const consent = await post("chat", { message: "option 1" }, session);
+    assert(
+      consent.some(
+        (s) => s.cart?.confirmation_id && s.cart.items[0].id === options[0].id,
+      ),
+    );
+    alternatives++;
+  } else {
+    assert.match(steps.map((s) => s.chunk || "").join(""), /budget.*\?/);
+    clarifications++;
+  }
+}
+console.log({ alternatives, clarifications });
 const { testUI } = await import("./ui-test.mjs");
 await testUI(base, await fresh({ city: "Bengaluru", diet: "veg" }));
 process.exit(violations || success < 35 ? 1 : 0);

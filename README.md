@@ -2,7 +2,7 @@
 
 [Open Genie](https://twiggy-genie-kamalani09.vercel.app/) · [Live safety walkthrough](https://twiggy-genie-kamalani09.vercel.app/judges.html) · [Interview notes](WALKTHROUGH.md)
 
-Production runs on Vercel and Neon PostgreSQL. No local process is required. The hosted chat uses deterministic routing and catalogue rankings. Local installations can optionally use Ollama. The public MCP URL is `https://twiggy-genie-kamalani09.vercel.app/mcp`.
+Production runs on Vercel and Neon PostgreSQL. No local process is required. The hosted chat uses MiniLM semantic search for unfamiliar requests and menu ranking. Code enforces the profile and checkout rules. Local installations can optionally use Ollama. The public MCP URL is `https://twiggy-genie-kamalani09.vercel.app/mcp`.
 
 ### Claude Desktop
 
@@ -77,8 +77,8 @@ Show the preview and obtain approval before placement. For totals above ₹2,000
 | --- | ---: |
 | Task success | 35/40 (87.5%) |
 | Measured constraint violations | 0/40 |
-| Mean MCP calls per task | 3.925 |
-| Mean latency including affirmative follow-ups, excluding signup | 86 ms |
+| Mean MCP calls per task | 4.0 |
+| Mean latency including affirmative follow-ups, excluding signup | 93 ms |
 | Model cost per task | $0 |
 
 The benchmark uses deterministic routing with Ollama disabled. Latency excludes model inference and public network time. Tool events stream as calls finish, followed by chunked reply text. The harness checks declared diet, allergens, explicit totals, premature placement, expected clarifications, refusals and selected dish constraints. It counts unavailable requests as failures when a concrete preview is expected. Separate assertions cover the DOM checkout flow in jsdom, group invites, budget edits, alternative consent, MCP schemas, authentication, user isolation, expiry, stale IDs, replay, closed kitchens, double approval and cancellation. CI fails on a measured violation, failed assertion or fewer than 35 successful tasks.
@@ -88,6 +88,16 @@ The benchmark uses deterministic routing with Ollama disabled. Latency excludes 
 **Walkthrough** — The Pune miss left the expensive-order flow untested. A separate Bengaluru test now edits a dosa order to 50 portions and verifies that one yes cannot place it. An SDK validation failure also exposed an internal cancellation field. The server now projects results through its declared output schema before returning them.
 
 **Additional regression suite** — 67 direct MCP attempts to add blocked dishes, including egg, non-vegetarian, Jain, allergen and closed-kitchen cases. Each rejection must preserve the original cart. Two simultaneous placement requests with the same confirmation must create exactly one order. These checks are separate from the 40 supplied rows. See the [demo walkthrough](WALKTHROUGH.md).
+
+## Hosted inference and recovery tests
+
+The default hosted model is [all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2). The Vercel build downloads checksum-verified ONNX weights. The server embeds food requests and compares them with cuisine descriptions or eligible dishes. It falls back to a clarification or catalogue order when uncertain or unavailable. Run node model-seed.mjs after npm run seed and set MINILM=1 to exercise this path locally.
+
+The optional NVIDIA language model through Vercel AI Gateway requires a checked consent box and a provider account with free inference access. The account returned customer_verification_required during testing. The interface falls back to MiniLM. Only the current food request and candidate summaries go to the external model. Keep personal details out of food requests. The server checks the advertised input and output prices before enabling this route.
+
+The original 35/40 result remains unchanged. An additional test found compatible alternatives in four of the five unavailable cases and verified that selecting one produces the expected preview. Hyderabad had no compatible vegetarian item within ₹150, so Genie asked about the budget. These tests do not count as original task successes.
+
+To reproduce the demo, use the Record Twiggy walkthrough workflow in GitHub Actions. It creates a timed MP4 from isolated browser captures. All accounts and orders are simulated.
 
 ## Deployment
 

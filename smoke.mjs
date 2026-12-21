@@ -80,7 +80,10 @@ try {
 if ((await (await request("/health")).json()).model) {
   const events = (
     await (
-      await request("/api/chat", { message: "I have a sweet tooth" })
+      await request("/api/chat", {
+        cloudAI: process.env.TEST_GATEWAY === "1",
+        message: "I have a sweet tooth",
+      })
     ).text()
   )
     .trim()
@@ -93,7 +96,10 @@ if ((await (await request("/health")).json()).model) {
   console.log("Model-assisted suggestions passed");
   const ranked = (
     await (
-      await request("/api/chat", { message: "Compare quick meals under 450" })
+      await request("/api/chat", {
+        cloudAI: process.env.TEST_GATEWAY === "1",
+        message: "Compare quick meals under 450",
+      })
     ).text()
   )
     .trim()
@@ -110,5 +116,6 @@ if ((await (await request("/health")).json()).model) {
           !d.allergens.includes("peanut"),
       ),
   );
+  console.log(ranked.filter((x) => x.planner));
   console.log("Model-ranked cards passed");
 }
