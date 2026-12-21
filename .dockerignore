@@ -1,0 +1,7 @@
+node_modules
+*.sqlite*
+.git
+.env*
+*.zip
+*.log
+twiggy_genie_v1

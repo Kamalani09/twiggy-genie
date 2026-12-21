@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Twiggy · Genie</title>
+  <link rel="stylesheet" href="/style.css" />
+  <header>
+    <b><i>✦</i> twiggy <em>Genie</em></b
+    ><button id="locationBtn">Set preferences</button>
+  </header>
+  <main>
+    <section>
+      <div id="feed" aria-live="polite">
+        <div class="intro">
+          <small>✦ &nbsp; YOUR FOOD ASSISTANT</small>
+          <h1>What are you<br />craving<span> today?</span></h1>
+          <p>
+            Tell me your tastes, timing and budget. You’ll review every order
+            before it’s placed.
+          </p>
+        </div>
+        <div id="chips">
+          <button>Spicy under ₹300</button><button>Masala dosa</button
+          ><button>Jain lunch</button><button>Teekha khana ₹250 se kam</button
+          ><button>My usual</button>
+        </div>
+      </div>
+      <form id="compose">
+        <textarea
+          id="message"
+          rows="2"
+          placeholder="Ask Genie for a dish, or say “make it two”…"
+          required
+          maxlength="600"
+          aria-label="Message"
+        ></textarea>
+        <div>
+          <button type="button" id="voice">♬ Voice</button
+          ><label><input type="checkbox" id="speak" /> Read aloud</label
+          ><button class="primary" id="send">Send ↑</button>
+        </div>
+      </form>
+    </section>
+    <aside>
+      <div class="line">
+        <h2>Your cart</h2>
+        <small id="count">0 ITEMS</small>
+      </div>
+      <div id="basket">Your cart is empty.</div>
+      <div class="line">
+        <strong>Total</strong><strong id="total">₹0</strong>
+      </div>
+      <p id="budget"></p>
+      <button class="primary wide" id="review">Review order →</button>
+      <div class="line">
+        <button id="clear">Clear cart</button
+        ><button id="track">Track order</button>
+      </div>
+      <hr />
+      <small>PROFILE &amp; DELIVERY</small>
+      <p id="summary"></p>
+      <button id="edit">Edit preferences</button>
+      <p class="note">
+        Simulated delivery · No real payments<br />Allergy checks use listed
+        ingredients only.
+      </p>
+    </aside>
+  </main>
+  <dialog id="settings">
+    <form id="account">
+      <div class="line">
+        <h2>Make Genie yours</h2>
+        <button type="button" id="closeBtn">×</button>
+      </div>
+      <div id="prefs">
+        <label>Delivery city<select name="city"></select></label>
+        <label
+          >Address<input
+            name="address"
+            value="City centre"
+            required
+            maxlength="200"
+        /></label>
+        <div class="line">
+          <label
+            >Diet<select name="diet">
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-veg</option>
+            </select></label
+          ><label
+            >Budget ₹<input
+              type="number"
+              name="budget"
+              value="500"
+              min="1"
+              required
+          /></label>
+        </div>
+        <p>Avoid allergens</p>
+        <div id="avoid"></div>
+      </div>
+      <div id="credentials">
+        <label>Email<input type="email" name="email" /></label
+        ><label
+          >Password<input
+            type="password"
+            name="password"
+            minlength="8"
+            placeholder="8+ characters"
+        /></label>
+      </div>
+      <p id="warning"></p>
+      <div id="actions">
+        <button class="primary" value="eval/token" formnovalidate>
+          Try as guest</button
+        ><button value="signup">Sign up</button
+        ><button value="login" formnovalidate>Log in</button>
+      </div>
+      <div id="signed">
+        <button value="profile" class="primary">Save &amp; clear cart</button
+        ><button value="logout" formnovalidate>Log out</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</html>

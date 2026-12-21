@@ -1,0 +1,19 @@
+{
+  "name": "twiggy",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.mjs",
+  "scripts": {
+    "test": "node eval.mjs",
+    "start": "node server.mjs",
+    "seed": "node seed.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^5.3.0",
+    "zod": "^3.25.76"
+  }
+}
