@@ -5,7 +5,7 @@ process.env.PORT = "31812";
 process.env.DB = ":memory:";
 delete process.env.OLLAMA_MODEL;
 await import("./server.mjs");
-const browser = await chromium.launch();
+const browser = await chromium.launch({channel:process.env.GITHUB_ACTIONS ? "chrome" : undefined});
 let failed = false;
 try {
   for (const width of [360, 768, 1440]) {
@@ -46,7 +46,7 @@ try {
     console.log("Chromium checkout passed at " + width + " px");
   }
 } catch (e) {
-  console.error(e);
+  console.error(e); console.error("::error::"+String(e).slice(0,1200).replaceAll("\n"," "));
   failed = true;
 } finally {
   await browser.close();
